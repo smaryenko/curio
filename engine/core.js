@@ -1,0 +1,127 @@
+/* Core runtime: world state, timeline, puzzle progress, persistence.
+ * No DOM access except the isolated localStorage adapter at the bottom. */
+window.LM = window.LM || {};
+
+(function () {
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  /* ---------- World + timeline ---------- */
+  LM.createWorld = function (level) {
+    var s;
+    // level.transient: short-lived state (e.g. a flame) that resets whenever time changes.
+    var transient = level.transient || {};
+    function resetTransient() { Object.assign(s, clone(transient)); }
+    function init() {
+      s = { period: level.startPeriod, facts: clone(level.initialFacts) };
+      resetTransient();
+    }
+    init();
+
+    return {
+      state: function () { return s; },
+      view: function () { return level.derive(s.period, s.facts); },
+      setPeriod: function (p) {
+        if (p === s.period) return false;
+        s.period = p;
+        resetTransient();
+        return true;
+      },
+      dispatch: function (actionId) {
+        var fn = level.actions[actionId];
+        if (!fn) return null;
+        return fn(s, level.derive(s.period, s.facts)) || null;
+      },
+      inspect: function (objectId) {
+        return level.inspect(objectId, Object.assign({}, s, { view: this.view() }));
+      },
+      objectsHere: function () {
+        var v = this.view();
+        return level.objects.filter(function (o) {
+          // o.busy(state): true while a scripted moment plays; the object can't be tapped until it ends.
+          return o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!o.busy || !o.busy(s));
+        });
+      },
+      reset: init,
+      serialize: function () { return { period: s.period, facts: clone(s.facts) }; },
+      load: function (d) {
+        if (!d) return;
+        if (d.period) s.period = d.period;
+        if (d.facts) s.facts = Object.assign(clone(level.initialFacts), d.facts);
+        resetTransient();
+      }
+    };
+  };
+
+  /* ---------- Puzzle: clues, unlock, hints, validation ---------- */
+  LM.createPuzzle = function (level) {
+    var p;
+    var R = level.resolution;
+    function init() { p = { clues: [], actions: [], seen: [], hintLevel: 0, wrong: 0, solved: false }; }
+    init();
+
+    function has(list, id) { return list.indexOf(id) >= 0; }
+
+    return {
+      state: function () { return p; },
+      discover: function (id) {
+        if (!level.clues[id] || has(p.clues, id)) return false;
+        p.clues.push(id);
+        return true;
+      },
+      hasClue: function (id) { return has(p.clues, id); },
+      /* Count of unlock requirements met, without revealing which ones. */
+      progress: function () {
+        var reqs = R.unlock.requiredClues.map(function (c) { return has(p.clues, c); })
+          .concat(R.unlock.requiredActions.map(function (a) { return has(p.actions, a); }));
+        return { done: reqs.filter(Boolean).length, total: reqs.length };
+      },
+      recordAction: function (id) { if (!has(p.actions, id)) p.actions.push(id); },
+      markSeen: function (key) { if (!has(p.seen, key)) p.seen.push(key); },
+      isSeen: function (key) { return has(p.seen, key); },
+      isUnlocked: function () {
+        return R.unlock.requiredClues.every(function (c) { return has(p.clues, c); }) &&
+               R.unlock.requiredActions.every(function (a) { return has(p.actions, a); });
+      },
+      nextHint: function () {
+        if (p.hintLevel < level.hints.length) p.hintLevel++;
+        return level.hints.slice(0, p.hintLevel);
+      },
+      hints: function () { return level.hints.slice(0, p.hintLevel); },
+      hasMoreHints: function () { return p.hintLevel < level.hints.length; },
+      /* Validate by stable IDs. Evidence must be discovered. */
+      validate: function (causeId, evidence) {
+        if (!this.isUnlocked() || p.solved) return { correct: false, feedback: '' };
+        evidence = (evidence || []).filter(function (e) { return has(p.clues, e); });
+        var res;
+        if (causeId !== R.correctCause) {
+          var c = R.causes.filter(function (x) { return x.id === causeId; })[0];
+          res = { correct: false, feedback: c && c.feedback ? c.feedback : 'That does not fit what you found.' };
+        } else {
+          var ok = R.acceptableEvidenceSets.some(function (set) {
+            return set.every(function (e) { return has(evidence, e); });
+          });
+          res = ok ? { correct: true, feedback: R.explanation } : { correct: false, feedback: R.evidenceFeedback };
+        }
+        if (res.correct) p.solved = true; else p.wrong++;
+        res.offerHint = !res.correct && p.wrong >= R.hintAfterWrong && this.hasMoreHints();
+        return res;
+      },
+      reset: init,
+      serialize: function () { return clone(p); },
+      load: function (d) { if (d) p = Object.assign({ clues: [], actions: [], seen: [], hintLevel: 0, wrong: 0, solved: false }, d); }
+    };
+  };
+
+  /* ---------- Persistence adapter (swap for native storage later) ---------- */
+  LM.store = {
+    load: function (key) {
+      try { return JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+    },
+    save: function (key, data) {
+      try { window.localStorage.setItem(key, JSON.stringify(data)); } catch (e) { /* storage unavailable */ }
+    },
+    clear: function (key) {
+      try { window.localStorage.removeItem(key); } catch (e) { /* ignore */ }
+    }
+  };
+})();

@@ -1,0 +1,39 @@
+/* In-world documents on paper art (engine/docs.js). */
+.paper { margin: 6px 0 4px; display: flex; flex-direction: column; align-items: center; outline: none; }
+.paper:focus-visible .paper-view { outline: 2px solid var(--accent); outline-offset: 4px; }
+.paper-view {
+  position: relative; border-radius: 12px; background-repeat: no-repeat; touch-action: pan-y;
+  box-shadow: 0 14px 34px rgba(0,0,0,.45); perspective: 1800px; overflow: hidden;
+  -webkit-user-select: text; user-select: text;
+}
+.paper-text {
+  position: absolute; overflow: hidden; color: #2a2118;
+  font-family: "Fraunces", "Iowan Old Style", Georgia, serif; font-style: italic; font-weight: 420;
+  line-height: 1.5; text-shadow: 0 0 .5px rgba(42,33,24,.35);
+}
+.paper-text.overflow { overflow-y: auto; }
+.paper-text p { margin: 0 0 .6em; }
+.paper-text .doc-title { font-style: normal; font-weight: 650; letter-spacing: .01em; }
+
+/* Notebook: every line sits on a printed rule. */
+.paper-text.ruled { color: #24263a; }
+.paper-text.ruled p { margin: 0; }
+
+.book-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; max-width: 420px; margin-top: 12px; }
+.book-nav .btn { min-height: 40px; padding: 0 14px; }
+.book-nav .btn:disabled { opacity: .35; cursor: default; }
+.book-page { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Turning leaf */
+.leaf { position: absolute; top: 0; transform-style: preserve-3d; z-index: 2; pointer-events: none; }
+.leaf-face {
+  position: absolute; inset: 0; background-repeat: no-repeat;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.leaf-face .paper-text { position: absolute; }
+.leaf-face.back { transform: rotateY(180deg); }
+.leaf-face.blank { background: #c9c6bd; }
+.leaf-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,0) 40%, rgba(255,255,255,.08)); }
+.leaf.turning .leaf-shade { animation: leafshade .72s ease-in-out forwards; }
+@keyframes leafshade { 50% { opacity: 1; } 100% { opacity: 0; } }

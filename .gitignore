@@ -1,0 +1,6 @@
+.kiro/
+animated-city/
+
+# local tooling / OS
+.venv/
+.DS_Store
