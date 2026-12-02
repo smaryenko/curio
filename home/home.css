@@ -14,9 +14,10 @@ body {
     radial-gradient(70vmax 50vmax at 10% 100%, rgba(244, 150, 190, .10), transparent 60%),
     linear-gradient(180deg, #17163a 0%, #100f27 45%, #0a0a17 100%);
 }
-.moon { position: absolute; top: 7vh; right: 12vw; width: 9vmax; height: 9vmax; border-radius: 50%;
-  background: radial-gradient(circle at 38% 35%, #fff8ea, #f5dfba 55%, #d9b98e);
-  box-shadow: 0 0 60px 18px rgba(255, 225, 180, .22), 0 0 160px 60px rgba(255, 210, 160, .1); opacity: .92; }
+/* The moon is an inline SVG (maria, craters, grain, limb darkening); the halo is CSS. */
+.moon { position: absolute; top: 7vh; right: 12vw; width: 9vmax; height: 9vmax; border-radius: 50%; overflow: visible;
+  box-shadow: 0 0 40px 8px rgba(236, 228, 210, .22), 0 0 120px 40px rgba(220, 214, 200, .10), 0 0 260px 90px rgba(190, 190, 220, .06);
+  filter: saturate(.9); }
 .stars { position: absolute; inset: 0;
   background-image:
     radial-gradient(1px 1px at 12% 18%, #fff 60%, transparent), radial-gradient(1px 1px at 28% 8%, #fff 60%, transparent),

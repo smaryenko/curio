@@ -37,3 +37,10 @@
   background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,0) 40%, rgba(255,255,255,.08)); }
 .leaf.turning .leaf-shade { animation: leafshade .72s ease-in-out forwards; }
 @keyframes leafshade { 50% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Page dots (one per spread, or per page on narrow screens). */
+.book-dots { display: flex; justify-content: center; gap: 7px; margin: 0 0 10px; }
+.book-dots span { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.25); transition: background .25s, width .25s var(--ease); }
+.book-dots span.on { width: 18px; border-radius: 4px; background: var(--accent); }
+/* On narrow screens swipe is the main way to turn, so the buttons step back. */
+.paper-book.single .book-nav .btn { min-height: 36px; font-size: 13.5px; opacity: .85; }

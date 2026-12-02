@@ -70,6 +70,8 @@ LM.levels['lantern-in-the-wind'] = {
   objects: [
     { id: 'stone-lantern', name: 'Stone lantern', periods: ['present', 'past'],
       busy: function (s) { return s.intro === 'playing'; }, // not tappable during the opening flicker
+      // Once the gate is shut the lantern can be relit for good: a new thing to try, so mark it again.
+      seenVariant: function (v) { return v.period === 'present' && !v.airflow && !v.lanternSteady ? 'still-air' : ''; },
       dot: [750, 560], // on the pillar, away from the light box so it is not mistaken for a flame
       shape: [[700, 445], [745, 418], [800, 450], [790, 505], [797, 600], [750, 624], [700, 602], [706, 505]] },
     { id: 'delivery-crates', name: 'Delivery crates', periods: ['past'],

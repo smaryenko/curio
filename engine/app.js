@@ -129,7 +129,13 @@
   }
 
   /* ---------- inspection ---------- */
-  function seenKey(id) { return world.state().period + ':' + id; }
+  // An object may define seenVariant(view): when it returns a new value (e.g. a new action
+  // became possible) the object counts as unseen again and its marker ring returns.
+  function seenKey(id) {
+    var o = level.objects.filter(function (x) { return x.id === id; })[0];
+    var variant = o && o.seenVariant ? o.seenVariant(world.view()) : '';
+    return world.state().period + ':' + id + (variant ? ':' + variant : '');
+  }
 
   function renderActions(body, acts) {
     if (!acts || !acts.length) return;
@@ -244,17 +250,27 @@
     });
   }
 
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
   function openAnswer() {
     if (!puzzle.isUnlocked()) return openLocked();
     if (puzzle.state().solved) return sheets.open({ eyebrow: 'Solved', title: level.title, render: renderSolved });
     var R = level.resolution, result = null, cause = null, evidence = [];
+    // Fresh random order each time the panel opens (kept stable while it stays open).
+    var causeOrder = shuffle(R.causes.slice());
+    var clueOrder = shuffle(puzzle.state().clues.slice());
     sheets.open({
       eyebrow: 'Explain the mystery', title: R.question,
       render: function (body) {
         if (result && result.correct) return renderSolved(body);
         var form = el('form');
         var fs1 = el('fieldset'); fs1.appendChild(el('legend', null, 'Cause'));
-        R.causes.forEach(function (c) {
+        causeOrder.forEach(function (c) {
           var lab = el('label', { class: 'choice' });
           var inp = el('input', { type: 'radio', name: 'cause', value: c.id });
           if (cause === c.id) inp.checked = true;
@@ -266,7 +282,7 @@
 
         var fs2 = el('fieldset');
         fs2.appendChild(el('legend', null, 'Supporting clues · up to ' + R.maxEvidence));
-        puzzle.state().clues.forEach(function (id) {
+        clueOrder.forEach(function (id) {
           var lab = el('label', { class: 'choice' });
           var inp = el('input', { type: 'checkbox', value: id });
           inp.checked = evidence.indexOf(id) >= 0;

@@ -103,7 +103,10 @@
     prev.type = next.type = 'button';
     label.setAttribute('aria-live', 'polite');
     nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next);
-    root.appendChild(view); root.appendChild(nav);
+    // Page dots above the book: show there is more to swipe through.
+    var dots = el('div', 'book-dots');
+    dots.setAttribute('aria-hidden', 'true');
+    root.appendChild(dots); root.appendChild(view); root.appendChild(nav);
 
     var L = { mode: 'spread', s: 1, per: 2, vr: paper.view, lh: 20, fs: 15 };
     var boxes = [], busy = false;
@@ -151,6 +154,11 @@
       var a = st.i + 1, z = Math.min(st.i + L.per, pages.length);
       label.textContent = (a === z ? 'Page ' + a : 'Pages ' + a + '–' + z) + ' of ' + pages.length;
       root.setAttribute('aria-label', (doc.label || 'Book') + ', ' + label.textContent);
+      var steps = Math.ceil(pages.length / L.per), cur = Math.floor(st.i / L.per);
+      dots.innerHTML = '';
+      dots.hidden = steps < 2;
+      for (var d = 0; d < steps; d++) dots.appendChild(el('span', d === cur ? 'on' : null));
+      root.classList.toggle('single', L.mode === 'single');
       prev.disabled = st.i <= 0;
       next.disabled = st.i + L.per >= pages.length;
     }
