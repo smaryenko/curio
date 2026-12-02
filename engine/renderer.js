@@ -7,6 +7,7 @@ LM.createRenderer = function (canvas, level, images) {
   var crop = level.view.crop;
   var effects = level.effects || {};
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches; // touch screens
 
   var cssW = 1, cssH = 1, dpr = 1;
   var cam = { zoom: 1, cx: crop[0] + crop[2] / 2, cy: crop[1] + crop[3] / 2 };
@@ -87,14 +88,35 @@ LM.createRenderer = function (canvas, level, images) {
       }
       if (!isSeen(o.id)) {
         // Small pulsing ring: reads as a UI marker, not as a light source in the scene.
+        // Sized in screen pixels (u = one CSS px in image units) so it stays tappable-looking
+        // however small the diorama is drawn; larger and stronger on touch screens.
         var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600 + o.dot[0]);
-        var lw = 1.6 / cam.zoom;
+        var u = 1 / scale();
+        var R = coarse ? 7.5 : 6, grow = coarse ? 3 : 2.5;
+        var x = o.dot[0], y = o.dot[1];
         ctx.save();
-        ctx.lineWidth = lw;
-        ctx.strokeStyle = 'rgba(235,240,255,' + (0.45 + 0.35 * pulse) + ')';
-        ctx.beginPath(); ctx.arc(o.dot[0], o.dot[1], 5 + pulse * 2, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = 'rgba(235,240,255,0.7)';
-        ctx.beginPath(); ctx.arc(o.dot[0], o.dot[1], 1.6, 0, Math.PI * 2); ctx.fill();
+        // soft dark backing so the ring reads on bright and busy areas
+        ctx.lineWidth = (coarse ? 4 : 3) * u;
+        ctx.strokeStyle = 'rgba(10,12,24,' + (coarse ? 0.35 : 0.25) + ')';
+        ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2); ctx.stroke();
+        // ring
+        ctx.lineWidth = (coarse ? 2 : 1.6) * u;
+        ctx.strokeStyle = 'rgba(245,248,255,' + (0.6 + 0.35 * pulse) + ')';
+        ctx.shadowColor = 'rgba(200,215,255,0.8)';
+        ctx.shadowBlur = (coarse ? 6 : 4) * dpr; // shadowBlur ignores the transform: device px
+        ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2); ctx.stroke();
+        // expanding ripple on touch screens, fading as it grows
+        if (coarse && !reduceMotion) {
+          var ph = (t / 1600 + o.dot[0] * 0.01) % 1;
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 1.6 * u;
+          ctx.strokeStyle = 'rgba(245,248,255,' + (0.5 * (1 - ph)) + ')';
+          ctx.beginPath(); ctx.arc(x, y, (R + 1 + ph * 8) * u, 0, Math.PI * 2); ctx.stroke();
+        }
+        // centre dot
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(245,248,255,0.85)';
+        ctx.beginPath(); ctx.arc(x, y, (coarse ? 2.2 : 1.8) * u, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
     });

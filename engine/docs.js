@@ -109,7 +109,7 @@
     root.appendChild(dots); root.appendChild(view); root.appendChild(nav);
 
     var L = { mode: 'spread', s: 1, per: 2, vr: paper.view, lh: 20, fs: 15 };
-    var boxes = [], busy = false;
+    var boxes = [], inflight = null; // the turn currently animating, if any
 
     function slotRect(j) { return L.mode === 'spread' ? paper.pages[j] : paper.pages[1]; }
 
@@ -140,24 +140,39 @@
       draw();
     }
 
+    // Rebuild the page boxes (only when the layout changes).
     function draw() {
       view.innerHTML = '';
       crop(view, paper, L.vr, L.s);
       boxes = [];
       for (var j = 0; j < L.per; j++) {
         var b = textBox(j, L.vr);
-        fill(b, pages[st.i + j]);
         view.appendChild(b);
-        fit(b, L.fs, 10.5);
         boxes.push(b);
       }
+      update();
+    }
+
+    function setPage(j, page) { fill(boxes[j], page); fit(boxes[j], L.fs, 10.5); }
+
+    // Refresh text and controls in place (no DOM rebuild, so no jump at the end of a turn).
+    function update() {
+      for (var j = 0; j < L.per; j++) setPage(j, pages[st.i + j]);
+      updateControls();
+    }
+
+    // Label, dots and buttons follow the target page at once, even mid-turn.
+    function updateControls() {
       var a = st.i + 1, z = Math.min(st.i + L.per, pages.length);
       label.textContent = (a === z ? 'Page ' + a : 'Pages ' + a + '–' + z) + ' of ' + pages.length;
       root.setAttribute('aria-label', (doc.label || 'Book') + ', ' + label.textContent);
       var steps = Math.ceil(pages.length / L.per), cur = Math.floor(st.i / L.per);
-      dots.innerHTML = '';
+      if (dots.children.length !== steps) {
+        dots.innerHTML = '';
+        for (var d = 0; d < steps; d++) dots.appendChild(el('span'));
+      }
       dots.hidden = steps < 2;
-      for (var d = 0; d < steps; d++) dots.appendChild(el('span', d === cur ? 'on' : null));
+      Array.prototype.forEach.call(dots.children, function (n, k) { n.className = k === cur ? 'on' : ''; });
       root.classList.toggle('single', L.mode === 'single');
       prev.disabled = st.i <= 0;
       next.disabled = st.i + L.per >= pages.length;
@@ -179,12 +194,16 @@
     }
 
     function turn(dir) {
+      // A new turn never waits: an animating page is snapped to its end first.
+      if (inflight) inflight.finish();
       var to = st.i + dir * L.per;
-      if (busy || to < 0 || to >= pages.length) return;
-      if (reduceMotion() || !view.animate) { st.i = to; draw(); return; }
-      busy = true;
+      if (to < 0 || to >= pages.length) return;
+      if (reduceMotion() || !view.animate) { st.i = to; update(); return; }
 
-      var v = L.vr, s = L.s, i = st.i;
+      var from = st.i;
+      st.i = to;
+      updateControls();
+      var v = L.vr, s = L.s, i = from;
       var rightW = v[0] + v[2] - paper.spine;
       var right = [paper.spine, v[1], rightW, v[3]];
       var left = [paper.spine - rightW, v[1], rightW, v[3]];
@@ -195,18 +214,18 @@
         if (dir > 0) {   // right page lifts and lands on the left
           front = face(right, 1, pages[i + 1]); back = face(left, 0, pages[i + 2], true);
           frontRegion = right; fromDeg = 0; toDeg = -180;
-          fill(boxes[1], pages[i + 3]);
+          setPage(1, pages[i + 3]);
         } else {         // left page lifts and lands on the right
           front = face(left, 0, pages[i]); back = face(right, 1, pages[i - 1], true);
           frontRegion = left; fromDeg = 0; toDeg = 180;
-          fill(boxes[0], pages[i - 2]);
+          setPage(0, pages[i - 2]);
         }
       } else {
         frontRegion = v;
         if (dir > 0) {   // page flips away to the left, revealing the next one
           front = face(v, 0, pages[i]); back = el('div', 'leaf-face back blank');
           fromDeg = 0; toDeg = -180;
-          fill(boxes[0], pages[i + 1]);
+          setPage(0, pages[i + 1]);
         } else {         // previous page flips back in over the current one
           front = face(v, 0, pages[i - 1]); back = el('div', 'leaf-face back blank');
           fromDeg = -180; toDeg = 0;
@@ -218,13 +237,32 @@
       leaf.style.height = v[3] * s + 'px';
       leaf.style.transformOrigin = (toDeg === 180 ? 'right' : 'left') + ' center';
       leaf.appendChild(front); leaf.appendChild(back);
+      leaf.style.transform = 'rotateY(' + fromDeg + 'deg)';
       view.appendChild(leaf);
 
-      var anim = leaf.animate(
-        [{ transform: 'rotateY(' + fromDeg + 'deg)' }, { transform: 'rotateY(' + toDeg + 'deg)' }],
-        { duration: 720, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' });
-      leaf.classList.add('turning');
-      anim.onfinish = function () { st.i = to; busy = false; draw(); };
+      var anim = null, done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (anim) anim.cancel();
+        leaf.remove();
+        update();                  // pages under the leaf now show the target spread
+        if (inflight && inflight.finish === finish) inflight = null;
+      }
+      inflight = { finish: finish };
+
+      // Let the browser lay out and rasterise the leaf first, then start on the next frame,
+      // so the expensive first frame is not part of the motion.
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (done) return;
+          leaf.classList.add('turning');
+          anim = leaf.animate(
+            [{ transform: 'rotateY(' + fromDeg + 'deg)' }, { transform: 'rotateY(' + toDeg + 'deg)' }],
+            { duration: 820, easing: 'cubic-bezier(.4,.0,.2,1)', fill: 'forwards' });
+          anim.onfinish = finish;
+        });
+      });
     }
 
     prev.addEventListener('click', function () { turn(-1); });

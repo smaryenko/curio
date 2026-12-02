@@ -25,7 +25,7 @@
 .book-page { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* Turning leaf */
-.leaf { position: absolute; top: 0; transform-style: preserve-3d; z-index: 2; pointer-events: none; }
+.leaf { position: absolute; top: 0; transform-style: preserve-3d; z-index: 2; pointer-events: none; will-change: transform; }
 .leaf-face {
   position: absolute; inset: 0; background-repeat: no-repeat;
   -webkit-backface-visibility: hidden; backface-visibility: hidden;
@@ -35,7 +35,7 @@
 .leaf-face.blank { background: #c9c6bd; }
 .leaf-shade { position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,0) 40%, rgba(255,255,255,.08)); }
-.leaf.turning .leaf-shade { animation: leafshade .72s ease-in-out forwards; }
+.leaf.turning .leaf-shade { animation: leafshade .82s cubic-bezier(.4,0,.2,1) forwards; will-change: opacity; }
 @keyframes leafshade { 50% { opacity: 1; } 100% { opacity: 0; } }
 
 /* Page dots (one per spread, or per page on narrow screens). */
@@ -44,3 +44,10 @@
 .book-dots span.on { width: 18px; border-radius: 4px; background: var(--accent); }
 /* On narrow screens swipe is the main way to turn, so the buttons step back. */
 .paper-book.single .book-nav .btn { min-height: 36px; font-size: 13.5px; opacity: .85; }
+
+/* Smoothness: keep the 3D turn on its own layer and avoid re-blurring the glass behind it.
+   A live backdrop-filter under a rotating element is re-rendered every frame. */
+.paper-view { contain: layout paint; transform: translateZ(0); }
+.leaf-face { transform: translateZ(0); }
+.leaf-face.back { transform: rotateY(180deg) translateZ(0); }
+.sheet:has(.paper-book) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-strong); }
