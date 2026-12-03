@@ -445,6 +445,8 @@
     }, function (id) {
       // o.settled(view): nothing left to do with this object here, so it never shows a marker.
       var o = level.objects.filter(function (x) { return x.id === id; })[0];
+      // Solved: nothing is left to find, so no object shows a pulse marker (the player can still inspect freely).
+      if (puzzle.state().solved) return true;
       if (o && o.settled && o.settled(world.view())) return true;
       return puzzle.isSeen(seenKey(id));
     });
