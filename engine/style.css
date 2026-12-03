@@ -130,9 +130,11 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
 @media (max-width: 520px) {
   .dock { gap: 2px; padding: 5px; }
   .time { min-width: 150px; }
-  .time button { padding: 0 8px; font-size: 13px; }
+  .time button { padding: 0 8px; font-size: 12px; gap: 5px; }
+  .time .icon { width: 14px; height: 14px; }
   .explain .label-long { display: none; }
-  .explain { padding: 0 12px 0 10px; }
+  .explain { padding: 0 12px 0 10px; font-size: 13px; gap: 6px; }
+  .explain .ring { width: 19px; height: 19px; }
   .question .q { font-size: 14px; }
 }
 

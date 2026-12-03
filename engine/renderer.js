@@ -44,13 +44,53 @@ LM.createRenderer = function (canvas, level, images) {
     clampCam();
   }
 
+  /* Camera look (-1..1 each axis): pointer position on desktop, device tilt on phones, plus a slow idle
+   * drift. It tilts the whole board slightly (far side one way, near side the other: a shear about the
+   * board's centre line) and levels may use it for parallax (fx.look). Off under reduced motion, damped
+   * when zoomed in. Hit-testing goes through the same tilt, so taps stay on target. */
+  var look = [0, 0], pointerLook = null, gyroLook = null, gyroBase = null, tilt = { kx: 0, ky: 0 };
+  var TILT_X = 0.011, TILT_Y = 0.005; // shear per image px from the centre line, at full look
+  var tiltYc = crop[1] + crop[3] / 2;
+  function clamp1(v) { return Math.max(-1, Math.min(1, v)); }
+  window.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    pointerLook = [clamp1(e.clientX / cssW * 2 - 1), clamp1((e.clientY - inset.top) / vh() * 2 - 1)];
+  });
+  document.addEventListener('pointerleave', function () { pointerLook = null; });
+  window.addEventListener('blur', function () { pointerLook = null; });
+  window.addEventListener('deviceorientation', function (e) {
+    if (e.gamma == null || e.beta == null) return;
+    if (!gyroBase) gyroBase = [e.gamma, e.beta];
+    // The neutral pose slowly follows the way the phone is held, so only changes in tilt count.
+    gyroBase[0] += (e.gamma - gyroBase[0]) * 0.01; gyroBase[1] += (e.beta - gyroBase[1]) * 0.01;
+    gyroLook = [clamp1((e.gamma - gyroBase[0]) / 12), clamp1((e.beta - gyroBase[1]) / 12)];
+  });
+  // iOS asks permission for motion data; it can only be requested from a tap.
+  if (coarse && !reduceMotion && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    canvas.addEventListener('pointerup', function ask() {
+      canvas.removeEventListener('pointerup', ask);
+      DeviceOrientationEvent.requestPermission().catch(function () {});
+    });
+  }
+  function updateLook(t) {
+    if (reduceMotion) { look = [0, 0]; tilt.kx = tilt.ky = 0; return; }
+    var idle = [0.45 * (Math.sin(t / 2200) * 0.8 + Math.sin(t / 3500 + 1.0) * 0.2), 0.45 * Math.sin(t / 3200 + 0.5)];
+    var inp = pointerLook || gyroLook || [0, 0];
+    var damp = Math.max(0.25, Math.min(1, 1 - (cam.zoom - 1) / 0.8));
+    var tx = clamp1(idle[0] + inp[0] * 0.75) * damp, ty = clamp1(idle[1] + inp[1] * 0.75) * damp;
+    look[0] += (tx - look[0]) * 0.05; look[1] += (ty - look[1]) * 0.05;
+    tilt.kx = TILT_X * look[0]; tilt.ky = TILT_Y * look[1];
+  }
+  function tiltFwd(x, y) { return [x + tilt.kx * (y - tiltYc), y + tilt.ky * (y - tiltYc)]; }
+  function tiltInv(x, y) { var yy = tiltYc + (y - tiltYc) / (1 + tilt.ky); return [x - tilt.kx * (yy - tiltYc), yy]; }
+
   function toScreen(x, y) {
-    var s = scale();
-    return [(x - cam.cx) * s + vcx(), (y - cam.cy) * s + vcy()];
+    var s = scale(), p = tiltFwd(x, y);
+    return [(p[0] - cam.cx) * s + vcx(), (p[1] - cam.cy) * s + vcy()];
   }
   function toImage(sx, sy) {
     var s = scale();
-    return [(sx - vcx()) / s + cam.cx, (sy - vcy()) / s + cam.cy];
+    return tiltInv((sx - vcx()) / s + cam.cx, (sy - vcy()) / s + cam.cy);
   }
 
   function polyPath(pts) {
@@ -60,7 +100,49 @@ LM.createRenderer = function (canvas, level, images) {
   }
 
   // scale(): device pixels per image pixel (ctx.filter blur radii are in device pixels).
-  var fx = { images: images, reduceMotion: reduceMotion, path: polyPath, scale: function () { return scale() * dpr; } };
+  var fx = { images: images, reduceMotion: reduceMotion, path: polyPath, scale: function () { return scale() * dpr; },
+    zoom: function () { return cam.zoom; }, look: function () { return look; } };
+
+  /* Tilt-shift (optional, level.view.tiltShift = { focusY, sharp, soft, blur } in image px): the scene above
+   * and below a horizontal focus band is replaced by a blurred copy, like a miniature photographed with a
+   * shallow depth of field. Fades out as the player zooms in, so inspected details are never blurred.
+   * The copy is made at quarter resolution (cheap, and itself a blur where ctx.filter is unsupported). */
+  var tsLayer = null, TS_DOWN = 0.25;
+  function tiltShift() {
+    var T = level.view.tiltShift;
+    if (!T) return;
+    var k = Math.max(0, Math.min(1, 1 - (cam.zoom - 1) / 0.6));
+    if (k <= 0) return;
+    var cw = canvas.width, ch = canvas.height;
+    var sw = Math.max(1, Math.round(cw * TS_DOWN)), sh = Math.max(1, Math.round(ch * TS_DOWN));
+    if (!tsLayer) tsLayer = document.createElement('canvas');
+    if (tsLayer.width !== sw || tsLayer.height !== sh) { tsLayer.width = sw; tsLayer.height = sh; }
+    var g = tsLayer.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'copy';
+    g.imageSmoothingQuality = 'high';
+    var r = T.blur * scale() * dpr * TS_DOWN; // blur radius in small-layer px
+    if (typeof g.filter === 'string' && r > 0.6) g.filter = 'blur(' + (r - 0.5).toFixed(2) + 'px)';
+    g.drawImage(canvas, 0, 0, sw, sh);
+    g.filter = 'none';
+    // Mask: clear inside the focus band, full outside, soft ramps between (in small-layer px).
+    function ys(yImg) { return toScreen(0, yImg)[1] * dpr * TS_DOWN; }
+    var a0 = ys(T.focusY - T.sharp - T.soft), a1 = ys(T.focusY - T.sharp);
+    var b0 = ys(T.focusY + T.sharp), b1 = ys(T.focusY + T.sharp + T.soft);
+    var span = Math.max(1, b1 - a0);
+    var grad = g.createLinearGradient(0, a0, 0, b1);
+    function stop(y, a) { grad.addColorStop(Math.max(0, Math.min(1, (y - a0) / span)), 'rgba(0,0,0,' + a + ')'); }
+    stop(a0, 1); stop(a1, 0); stop(b0, 0); stop(b1, 1);
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = grad;
+    g.fillRect(0, Math.min(0, a0), sw, Math.max(sh, b1) - Math.min(0, a0));
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = k;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tsLayer, 0, 0, cw, ch);
+    ctx.restore();
+  }
 
   function drawObjects(t, objs) {
     objs.forEach(function (o) {
@@ -154,6 +236,8 @@ LM.createRenderer = function (canvas, level, images) {
     ctx.fillStyle = '#090b16';
     ctx.fillRect(0, 0, cssW, cssH);
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (vcx() - cam.cx * s), dpr * (vcy() - cam.cy * s));
+    updateLook(t);
+    ctx.transform(1, 0, tilt.kx, 1 + tilt.ky, -tilt.kx * tiltYc, -tilt.ky * tiltYc);
 
     var k = Math.min(1, (t - fadeStart) / FADE);
     if (prevPlate && k < 1) drawPlate(prevPlate, 1);
@@ -162,6 +246,7 @@ LM.createRenderer = function (canvas, level, images) {
 
     if (effects.draw) effects.draw(ctx, t, st, fx);
     featherEdges();
+    tiltShift(); // after the edge feather (blurs it a little more), before the UI markers (stay sharp)
     drawObjects(t, st.objects || []);
     requestAnimationFrame(frame);
   }

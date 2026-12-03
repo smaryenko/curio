@@ -5,6 +5,13 @@ window.LM = window.LM || {};
 
 LM.levels = LM.levels || {};
 
+/* The decisive test (relighting in still air, which yields 'gate-closed-effect') is offered only once the
+ * player holds the other key discoveries: the drift towards the lantern and the open gate. Shutting the
+ * gate (the required action) is implied by still air in the Present. */
+function lanternReadyToRelight(has) {
+  return !!has && has('directional-leaves') && has('gate-open');
+}
+
 LM.levels['lantern-in-the-wind'] = {
   id: 'lantern-in-the-wind',
   title: 'The Lantern in the Wind',
@@ -19,10 +26,17 @@ LM.levels['lantern-in-the-wind'] = {
   initialFacts: { sideGateSecured: false, lanternTended: false },
 
   plates: {
-    past: 'assets/past.jpg',
-    pastClosed: 'assets/past-gate-closed.jpg', // baked offline: closed gate blended into the Past plate
-    presentOpen: 'assets/present-gate-ajar.jpg',
-    presentClosed: 'assets/present-gate-closed.jpg'
+    past: 'assets/past.jpg?v=2',
+    pastClosed: 'assets/past-gate-closed.jpg?v=2', // baked offline: closed gate blended into the Past plate
+    presentOpen: 'assets/present-gate-ajar.jpg?v=2',
+    presentClosed: 'assets/present-gate-closed.jpg?v=2',
+    // Not plates: tree sway layers cut offline from each plate (foliagecut.py), used by effects.js.
+    // The canopies themselves are embedded in js/tree-canopies.js (pixel access on file://).
+    treeFillPresentOpen: 'assets/tree-present-open-fill.png?v=4',
+    treeFillPresentClosed: 'assets/tree-present-closed-fill.png?v=4',
+    treeFillPast: 'assets/tree-past-open-fill.png?v=4',
+    treeFillPastClosed: 'assets/tree-past-closed-fill.png?v=4',
+    mist: 'assets/mist.png?v=2' // tileable ground-mist texture (effects.js)
   },
   transient: { lantern: 'out', intro: 'done' }, // resets on every time switch
 
@@ -46,7 +60,9 @@ LM.levels['lantern-in-the-wind'] = {
   view: {
     imageSize: [1264, 848],
     crop: [95, 35, 1070, 770], // x, y, w, h: the diorama base
-    maxZoom: 2.5
+    maxZoom: 2.5,
+    // Miniature-photo depth of field (image px): sharp band around the lantern and gate, soft far and near.
+    tiltShift: { focusY: 420, sharp: 150, soft: 280, blur: 2.4 }
   },
 
   anchors: {
@@ -71,7 +87,10 @@ LM.levels['lantern-in-the-wind'] = {
     { id: 'stone-lantern', name: 'Stone lantern', periods: ['present', 'past'],
       busy: function (s) { return s.intro === 'playing'; }, // not tappable during the opening flicker
       // Once the gate is shut the lantern can be relit for good: a new thing to try, so mark it again.
-      seenVariant: function (v) { return v.period === 'present' && !v.airflow && !v.lanternSteady ? 'still-air' : ''; },
+      settled: function (v) { return v.lanternSteady; }, // relit for good: the objective is done
+      seenVariant: function (v, has) {
+        return v.period === 'present' && !v.airflow && !v.lanternSteady && lanternReadyToRelight(has) ? 'still-air' : '';
+      },
       dot: [750, 560], // on the pillar, away from the light box so it is not mistaken for a flame
       shape: [[700, 445], [745, 418], [800, 450], [790, 505], [797, 600], [750, 624], [700, 602], [706, 505]] },
     { id: 'delivery-crates', name: 'Delivery crates', periods: ['past'],
@@ -85,7 +104,9 @@ LM.levels['lantern-in-the-wind'] = {
       dot: [527, 362],
       shape: [[486, 330], [530, 316], [566, 334], [562, 405], [540, 418], [540, 450], [520, 450], [520, 418], [490, 404]] },
     { id: 'side-gate', name: 'Side gate', periods: ['present', 'past'],
-      dot: [838, 420],
+      dot: [838, 420], // on the open gate's leading edge
+      // Shut, the gate panel sits further right: mark its lattice, above the bar.
+      place: function (v) { return v.gateOpen ? null : { dot: [886, 362] }; },
       shape: [[808, 248], [975, 295], [968, 470], [900, 520], [812, 480]] },
     { id: 'bridge', name: 'Wooden bridge', periods: ['present', 'past'],
       dot: [482, 505],
@@ -184,6 +205,8 @@ LM.levels['lantern-in-the-wind'] = {
           body: 'The flame stands tall and steady behind the paper. Nothing stirs around it now.' };
         if (ctx.lantern === 'lit') return { title: 'Stone lantern',
           body: v.airflow ? 'The flame leans hard to one side and shudders.' : 'The flame stands tall and steady.' };
+        if (!v.airflow && !lanternReadyToRelight(ctx.hasClue)) return { title: 'Stone lantern',
+          body: 'The lantern is dark, and the air around it is still now. Before lighting it again, it would help to understand what kept putting it out. Look at what moves around it, and where that comes from.' };
         return {
           title: 'Stone lantern',
           body: v.airflow
@@ -257,27 +280,30 @@ LM.levels['lantern-in-the-wind'] = {
           ? 'A young tree, only just taller than the fence.'
           : 'The blossoms hang quietly. Not a single petal stirs.' };
       case 'shrine':
-        return { title: 'Shrine', body: 'Paper streamers hang straight down from the eaves. Inside, a small offering waits for the ceremony.' };
+        return { title: 'Shrine', body: 'Paper streamers hang from the eaves, barely stirring. Inside, a small offering waits for the ceremony.' };
     }
     return { title: objectId, body: '' };
   },
 
   /* Actions mutate state and may schedule follow-ups. Return null if unavailable. */
   actions: {
-    'relight-lantern': function (s, v) {
+    'relight-lantern': function (s, v, k) {
       if (v.period !== 'present' || s.lantern === 'lit' || v.lanternSteady) return null;
+      if (!v.airflow && !lanternReadyToRelight(k && k.hasClue)) return null;
       s.lantern = 'lit';
       if (!v.airflow) {
         // Still air: the result is immediate and permanent.
         s.facts.lanternTended = true;
         return { message: 'The wick catches, and the flame rises tall and steady.', clues: ['gate-closed-effect'] };
       }
-      return { message: 'You strike a match and the wick catches.', schedule: [{ after: 2600, action: 'lantern-check' }] };
+      // The clue is recorded now: the player sees the flame shudder at once; it dies a moment later.
+      return { message: 'You strike a match. The wick catches, but the flame shudders at once.',
+        clues: ['lantern-gutters'], schedule: [{ after: 2600, action: 'lantern-check' }] };
     },
     'lantern-check': function (s, v) {
       if (s.lantern !== 'lit' || v.period !== 'present' || !v.airflow) return null;
       s.lantern = 'out';
-      return { message: 'The flame bends, shudders, and goes out.', clues: ['lantern-gutters'] };
+      return { message: 'The flame bends, shudders, and goes out.' };
     },
     // Opening moment: the lantern flickers alight, then dies. It stays untappable until the
     // flame has fully faded (the fade itself takes about 0.8s after 'lantern-fade').

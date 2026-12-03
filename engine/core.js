@@ -8,6 +8,9 @@ window.LM = window.LM || {};
   /* ---------- World + timeline ---------- */
   LM.createWorld = function (level) {
     var s;
+    // Read-only view of the player's discoveries (set by the app from the puzzle), so a level can
+    // offer an action only once the player has the clues that make it meaningful.
+    var hasClue = function () { return false; };
     // level.transient: short-lived state (e.g. a flame) that resets whenever time changes.
     var transient = level.transient || {};
     function resetTransient() { Object.assign(s, clone(transient)); }
@@ -26,19 +29,24 @@ window.LM = window.LM || {};
         resetTransient();
         return true;
       },
+      setClueSource: function (fn) { hasClue = fn; },
       dispatch: function (actionId) {
         var fn = level.actions[actionId];
         if (!fn) return null;
-        return fn(s, level.derive(s.period, s.facts)) || null;
+        return fn(s, level.derive(s.period, s.facts), { hasClue: hasClue }) || null;
       },
       inspect: function (objectId) {
-        return level.inspect(objectId, Object.assign({}, s, { view: this.view() }));
+        return level.inspect(objectId, Object.assign({}, s, { view: this.view(), hasClue: hasClue }));
       },
       objectsHere: function () {
         var v = this.view();
         return level.objects.filter(function (o) {
           // o.busy(state): true while a scripted moment plays; the object can't be tapped until it ends.
           return o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!o.busy || !o.busy(s));
+        }).map(function (o) {
+          // o.place(view) may return { dot, shape } when the object looks different in some plates.
+          var p = o.place && o.place(v);
+          return p ? Object.assign({}, o, p) : o;
         });
       },
       reset: init,

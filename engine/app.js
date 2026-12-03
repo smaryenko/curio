@@ -14,6 +14,7 @@
   var SAVE_KEY = 'lm.save.' + level.id;
   var world = LM.createWorld(level);
   var puzzle = LM.createPuzzle(level);
+  world.setClueSource(puzzle.hasClue);
   var timers = [];
   var PREFS_KEY = 'lm.prefs'; // player options shared by all games
   var prefs = Object.assign({ showOutlines: false }, LM.store.load(PREFS_KEY) || {});
@@ -133,7 +134,7 @@
   // became possible) the object counts as unseen again and its marker ring returns.
   function seenKey(id) {
     var o = level.objects.filter(function (x) { return x.id === id; })[0];
-    var variant = o && o.seenVariant ? o.seenVariant(world.view()) : '';
+    var variant = o && o.seenVariant ? o.seenVariant(world.view(), puzzle.hasClue) : '';
     return world.state().period + ':' + id + (variant ? ':' + variant : '');
   }
 
@@ -428,7 +429,12 @@
     renderer.setShowOutlines(prefs.showOutlines);
     renderer.setSources(function () {
       return Object.assign({}, world.state(), { view: world.view(), objects: world.objectsHere() });
-    }, function (id) { return puzzle.isSeen(seenKey(id)); });
+    }, function (id) {
+      // o.settled(view): nothing left to do with this object here, so it never shows a marker.
+      var o = level.objects.filter(function (x) { return x.id === id; })[0];
+      if (o && o.settled && o.settled(world.view())) return true;
+      return puzzle.isSeen(seenKey(id));
+    });
 
     input = LM.attachInput(canvas, renderer, {
       onTap: function (pt) {
