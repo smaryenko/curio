@@ -66,10 +66,10 @@ window.LM = window.LM || {};
   function treeWind(t, windy, reduceMotion) {
     var m = reduceMotion ? 0.3 : 1;
     var calm = Math.sin(t / 2300) * 0.9 + Math.sin(t / 1370 + 1.1) * 0.5;
-    if (!windy) return { lean: calm * m, rustle: 0.45 * m, speed: 0.6 };
+    if (!windy) return { lean: 0.5 * calm * m, rustle: 0.25 * m, speed: 0.6 };
     // Gusts arrive irregularly (incommensurate periods), lean the tree, then let it spring back.
     var g = Math.min(1, Math.max(0, Math.sin(t / 3100) * 0.6 + Math.sin(t / 1900 + 2.0) * 0.4 + Math.sin(t / 5300 + 0.7) * 0.3));
-    return { lean: (calm * 0.7 - (0.6 + 2.2 * g)) * m, rustle: (0.7 + 1.5 * g) * m, speed: 1 + 0.8 * g };
+    return { lean: 0.5 * (calm * 0.7 - (0.6 + 2.2 * g)) * m, rustle: 0.5 * (0.7 + 1.5 * g) * m, speed: 1 + 0.8 * g };
   }
 
   var rustlePhase = 0, lastT = 0;
@@ -146,7 +146,7 @@ window.LM = window.LM || {};
    * their tops move against the ground and the backdrop. Height map + plate crops (with the tree fill
    * already composited) are embedded in js/parallax-data.js; the warp is smooth, so silhouettes stretch by
    * a pixel or two rather than tearing. Off under reduced motion; damped when zoomed in. */
-  var PAR_AMP = 5; // image px of shift at height = ref (about the top of the shrine)
+  var PAR_AMP = 4; // image px of shift at height = ref (about the top of the shrine)
   var par = { plates: {}, off: [0, 0] };
   function parReady() {
     var D = LM.parallaxData;
@@ -225,15 +225,15 @@ window.LM = window.LM || {};
       var g = windy ? Math.min(1, Math.max(0, Math.sin(t / 3100) * 0.6 + Math.sin(t / 1900 + 2.0) * 0.4 + Math.sin(t / 5300 + 0.7) * 0.3)) : 0;
       for (var k = 0; k < 256; k++) {
         var a = k / 256 * 6.2832;
-        fernTab[k] = m * (1.1 * Math.sin(s * 0.9 + a) + 0.45 * Math.sin(s * 2.3 + a * 2.7));
-        fernTabY[k] = m * 0.35 * Math.sin(s * 1.3 + a * 1.9);
-        strTab[k] = m * (0.75 * Math.sin(s * 1.35 + a) + 0.25 * Math.sin(s * 3.1 + a * 1.7));
+        fernTab[k] = m * (1.6 * Math.sin(s * 0.9 + a) + 0.65 * Math.sin(s * 2.3 + a * 2.7));
+        fernTabY[k] = m * 0.5 * Math.sin(s * 1.3 + a * 1.9);
+        strTab[k] = m * (2.0 * Math.sin(s * 1.35 + a) + 0.6 * Math.sin(s * 3.1 + a * 1.7));
       }
       var gust = -(0.8 + 2.4 * g) * m; // towards the lantern
       if (!mossSX) { mossSX = new Float32Array(W); mossCX = new Float32Array(W); mossSY = new Float32Array(H); mossCY = new Float32Array(H); }
       for (var x = 0; x < W; x++) { var ax = 0.21 * (D.box[0] + x) + 2.0 * s; mossSX[x] = Math.sin(ax); mossCX[x] = Math.cos(ax); }
       for (var y = 0; y < H; y++) { var ay = 0.15 * (D.box[1] + y); mossSY[y] = Math.sin(ay); mossCY[y] = Math.cos(ay); }
-      var mossA = 0.4 * m;
+      var mossA = 0.6 * m;
       var src = p.src, out = p.out.data, hgt = par.h, idx = par.idx;
       var sw = par.sw, kind = par.kind, phase = par.phase, gate = par.gate;
       for (var n = 0; n < idx.length; n++) {

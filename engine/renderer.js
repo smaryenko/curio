@@ -49,7 +49,7 @@ LM.createRenderer = function (canvas, level, images) {
    * board's centre line) and levels may use it for parallax (fx.look). Off under reduced motion, damped
    * when zoomed in. Hit-testing goes through the same tilt, so taps stay on target. */
   var look = [0, 0], pointerLook = null, gyroLook = null, gyroBase = null, tilt = { kx: 0, ky: 0 };
-  var TILT_X = 0.011, TILT_Y = 0.005; // shear per image px from the centre line, at full look
+  var TILT_X = 0.028, TILT_Y = 0.012; // shear per image px from the centre line, at full look
   var tiltYc = crop[1] + crop[3] / 2;
   function clamp1(v) { return Math.max(-1, Math.min(1, v)); }
   window.addEventListener('pointermove', function (e) {

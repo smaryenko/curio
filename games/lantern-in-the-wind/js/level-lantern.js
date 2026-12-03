@@ -62,7 +62,7 @@ LM.levels['lantern-in-the-wind'] = {
     crop: [95, 35, 1070, 770], // x, y, w, h: the diorama base
     maxZoom: 2.5,
     // Miniature-photo depth of field (image px): sharp band around the lantern and gate, soft far and near.
-    tiltShift: { focusY: 420, sharp: 150, soft: 280, blur: 2.4 }
+    tiltShift: { focusY: 420, sharp: 110, soft: 220, blur: 4 }
   },
 
   anchors: {
