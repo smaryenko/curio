@@ -130,12 +130,24 @@
   }
 
   /* ---------- inspection ---------- */
-  // An object may define seenVariant(view): when it returns a new value (e.g. a new action
-  // became possible) the object counts as unseen again and its marker ring returns.
+  // Engine-wide rule: an object counts as "seen" only for the content it currently offers.
+  // When an action elsewhere changes what inspecting it shows (new text, document or actions),
+  // the signature changes, the object is unseen again and its pulse marker returns.
+  // An object may also define seenVariant(view, hasClue) to add its own condition.
+  function contentSignature(id) {
+    var c = world.inspect(id) || {};
+    var src = (c.title || '') + '|' + (c.body || '') + '|' +
+      (c.doc ? JSON.stringify(c.doc) : '') + '|' +
+      (c.actions || []).map(function (a) { return a.id + (a.closeup ? '>' + a.closeup : ''); }).join(',') + '|' +
+      (c.clues || []).join(',');
+    var h = 5381; // djb2: short stable key for localStorage
+    for (var i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
   function seenKey(id) {
     var o = level.objects.filter(function (x) { return x.id === id; })[0];
     var variant = o && o.seenVariant ? o.seenVariant(world.view(), puzzle.hasClue) : '';
-    return world.state().period + ':' + id + (variant ? ':' + variant : '');
+    return world.state().period + ':' + id + ':' + contentSignature(id) + (variant ? ':' + variant : '');
   }
 
   function renderActions(body, acts) {
@@ -154,6 +166,7 @@
     puzzle.markSeen(seenKey(obj.id));
     var info = world.inspect(obj.id);
     var fresh = discover(info.clues);
+    puzzle.markSeen(seenKey(obj.id)); // clues just found may change its own content
     sheets.open({
       eyebrow: periodDef(world.state().period).label,
       title: info.title,

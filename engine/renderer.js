@@ -169,7 +169,7 @@ LM.createRenderer = function (canvas, level, images) {
         ctx.restore();
       }
       if (!isSeen(o.id)) {
-        // Small pulsing ring: reads as a UI marker, not as a light source in the scene.
+        // Pulse marker (small pulsing ring): reads as a UI marker, not as a light source in the scene.
         // Sized in screen pixels (u = one CSS px in image units) so it stays tappable-looking
         // however small the diorama is drawn; larger and stronger on touch screens.
         var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600 + o.dot[0]);
