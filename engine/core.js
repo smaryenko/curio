@@ -38,6 +38,11 @@ window.LM = window.LM || {};
       inspect: function (objectId) {
         return level.inspect(objectId, Object.assign({}, s, { view: this.view(), hasClue: hasClue }));
       },
+      // Same as inspect, but with transient state (flames, intro) at its resting values: used to decide
+      // whether an object has new content, so short-lived animations never toggle its pulse marker.
+      inspectAtRest: function (objectId) {
+        return level.inspect(objectId, Object.assign({}, s, clone(transient), { view: this.view(), hasClue: hasClue }));
+      },
       objectsHere: function () {
         var v = this.view();
         return level.objects.filter(function (o) {

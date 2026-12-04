@@ -144,6 +144,233 @@ LM.createRenderer = function (canvas, level, images) {
     ctx.restore();
   }
 
+  /* Focus (optional, level.view.focus = { center:[x,y], radius:[rx,ry], soft, blur } in image px):
+   * photographic depth of field around an ellipse. Inside it the scene is sharp; beyond it a blurred copy
+   * fades in over `soft` px, and a second, stronger copy (blur x farMul) takes over further out, so blur
+   * grows towards the corners like a real macro lens. Replaces tiltShift when set. Fades out on zoom-in. */
+  var fcNear = null, fcFar = null;
+  function focusLayer(layer, blurPx, mask) {
+    var cw = canvas.width, ch = canvas.height;
+    var sw = Math.max(1, Math.round(cw * TS_DOWN)), sh = Math.max(1, Math.round(ch * TS_DOWN));
+    if (layer.width !== sw || layer.height !== sh) { layer.width = sw; layer.height = sh; }
+    var g = layer.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'copy';
+    g.imageSmoothingQuality = 'high';
+    var r = blurPx * scale() * dpr * TS_DOWN;
+    if (typeof g.filter === 'string' && r > 0.6) g.filter = 'blur(' + (r - 0.5).toFixed(2) + 'px)';
+    g.drawImage(canvas, 0, 0, sw, sh);
+    g.filter = 'none';
+    g.globalCompositeOperation = 'destination-in';
+    mask(g, sw, sh);
+    return layer;
+  }
+  function focusBlur(st) {
+    var F = level.view.focus;
+    if (!F) return false;
+    var k = Math.max(0, Math.min(1, 1 - (cam.zoom - 1) / 0.6));
+    if (k <= 0) return true;
+    var u = scale() * dpr * TS_DOWN;
+    // Oval mode only (object mode has no center/radius).
+    var c = F.center ? toScreen(F.center[0], F.center[1]) : [0, 0];
+    var cx = c[0] * dpr * TS_DOWN, cy = c[1] * dpr * TS_DOWN;
+    var rx = F.radius ? F.radius[0] * u : 1, ry = F.radius ? F.radius[1] * u : 1;
+    // Elliptical ramp: a unit-circle gradient stretched to the ellipse. 1 = edge of the sharp area.
+    function ramp(from, to) {
+      return function (g, sw, sh) {
+        g.save();
+        g.translate(cx, cy); g.scale(rx, ry);
+        var grad = g.createRadialGradient(0, 0, 0, 0, 0, to);
+        grad.addColorStop(0, 'rgba(0,0,0,0)');
+        grad.addColorStop(from / to, 'rgba(0,0,0,0)');
+        grad.addColorStop(1, 'rgba(0,0,0,1)');
+        g.fillStyle = grad;
+        var big = 4 * Math.max(sw / rx, sh / ry) + to;
+        g.fillRect(-big, -big, big * 2, big * 2);
+        g.restore();
+      };
+    }
+    if (!fcNear) { fcNear = document.createElement('canvas'); fcFar = document.createElement('canvas'); }
+    if (F.objects) {
+      // Object mode: everything is blurred except the listed objects' shapes, with feathered edges
+      // (F.soft image px), so the main subjects stay sharp wherever they sit in the scene.
+      // 'all' = every object currently interactive here (as placed for this plate).
+      var pool = F.objects === 'all' ? (st.objects || []) : level.objects.filter(function (o) { return F.objects.indexOf(o.id) >= 0; });
+      var shapes = pool.map(function (o) { return o.focusShape || o.shape; });
+      focusLayer(fcNear, F.blur, function (g, sw, sh) {
+        g.fillStyle = '#000'; g.fillRect(0, 0, sw, sh);
+        g.globalCompositeOperation = 'destination-out';
+        if (typeof g.filter === 'string') g.filter = 'blur(' + (F.soft * u * 0.5).toFixed(2) + 'px)';
+        // Grow each shape outward (F.grow image px, default = soft) so the feather lies outside the
+        // object and its own edges stay fully sharp. Hit shapes are rough, so this also adds margin.
+        g.lineJoin = 'round';
+        g.lineWidth = 2 * (F.grow != null ? F.grow : F.soft) * u;
+        shapes.forEach(function (pts) {
+          g.beginPath();
+          pts.forEach(function (p, i) {
+            var q = toScreen(p[0], p[1]), x = q[0] * dpr * TS_DOWN, y = q[1] * dpr * TS_DOWN;
+            if (i) g.lineTo(x, y); else g.moveTo(x, y);
+          });
+          g.closePath(); g.fill(); g.stroke();
+        });
+        g.filter = 'none';
+      });
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = k;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(fcNear, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      return true;
+    }
+    var softR = 1 + F.soft / F.radius[0];
+    // Both copies are taken from the sharp frame before either is drawn back.
+    focusLayer(fcNear, F.blur, ramp(1, softR));
+    focusLayer(fcFar, F.blur * (F.farMul || 2.4), ramp(softR, softR + (F.farSoft || 1.2)));
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = k;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(fcNear, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(fcFar, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    return true;
+  }
+
+  /* Grade (optional, level.view.grade = { warm: { at:[x,y], r, color, strength }, cool: { color, strength } }):
+   * a warm pool of light graded onto the plate (soft-light) and a cool wash over the shadows (multiply).
+   * May be a function(state) returning that object. Drawn in image space so it moves with the scene,
+   * before the blur so the blurred copy matches. */
+  var warmK = 0; // smoothed warm strength, so a lamp's light swells and fades instead of switching
+  function grade(st) {
+    var G = level.view.grade;
+    if (typeof G === 'function') G = G(st); // may depend on state (e.g. warm only while a lamp burns)
+    if (!G) return;
+    var W = level.view.imageSize[0], H = level.view.imageSize[1];
+    ctx.save();
+    if (G.cool) {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.globalAlpha = Math.max(0, Math.min(1, G.cool.strength * (1 + tv('moonlight'))));
+      ctx.fillStyle = G.cool.color;
+      ctx.fillRect(0, 0, W, H);
+    }
+    warmK += (((G.warm && G.warm.strength) || 0) - warmK) * (reduceMotion ? 1 : 0.08);
+    if (G.warm && warmK > 0.004) {
+      var w = G.warm, g = ctx.createRadialGradient(w.at[0], w.at[1], 0, w.at[0], w.at[1], w.r);
+      g.addColorStop(0, w.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.globalAlpha = Math.max(0, Math.min(1, warmK * (1 + tv('glow'))));
+      ctx.fillStyle = g;
+      ctx.fillRect(w.at[0] - w.r, w.at[1] - w.r, w.r * 2, w.r * 2);
+    }
+    ctx.restore();
+  }
+
+  /* Vignette (optional, level.view.vignette = { strength, inner }): darkens the corners of the
+   * viewport like a lens. Screen space, so it stays put while panning. inner: 0..1 clear radius. */
+  function vignette() {
+    var V = level.view.vignette || { strength: 0, inner: 0.45 };
+    var vs = V.strength ? V.strength * (1 + tv('vignette')) : Math.max(0, tv('vignette')) * 0.8;
+    if (vs <= 0.002) return;
+    V = { strength: Math.min(1, vs).toFixed(3), inner: V.inner };
+    var cw = canvas.width, ch = canvas.height, cx = cw / 2, cy = (inset.top + vh() / 2) * dpr;
+    var R = Math.sqrt(cw * cw + ch * ch) / 2;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Stretch to the viewport's aspect so the clear area is oval, not round.
+    ctx.translate(cx, cy); ctx.scale(cw / Math.max(cw, ch), ch / Math.max(cw, ch));
+    var r = R * Math.max(cw, ch) / Math.min(cw, ch);
+    var g = ctx.createRadialGradient(0, 0, r * (V.inner || 0.45), 0, 0, r);
+    g.addColorStop(0, 'rgba(4,5,12,0)');
+    g.addColorStop(1, 'rgba(4,5,12,' + V.strength + ')');
+    ctx.fillStyle = g;
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
+  }
+
+  /* Grain (optional, level.view.grain = { strength }): a generated noise tile overlaid on the frame.
+   * The tile is written with putImageData (no image pixels are read, so it works on file://).
+   * It jumps to a new random offset every other frame; it holds still under reduced motion. */
+  var grainPat = null, grainOff = [0, 0], grainTick = 0, GRAIN = 160;
+  function grain() {
+    var Gr = level.view.grain || { strength: 0 };
+    var gs = Gr.strength ? Gr.strength * (1 + tv('grain')) : Math.max(0, tv('grain')) * 0.2;
+    if (gs <= 0.002) return;
+    Gr = { strength: gs };
+    if (!grainPat) {
+      var tile = document.createElement('canvas');
+      tile.width = tile.height = GRAIN;
+      var tg = tile.getContext('2d'), id = tg.createImageData(GRAIN, GRAIN), d = id.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var v = 128 + (Math.random() + Math.random() + Math.random() - 1.5) * 90; // soft, roughly gaussian
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+      tg.putImageData(id, 0, 0);
+      grainPat = ctx.createPattern(tile, 'repeat');
+    }
+    if (!reduceMotion && (grainTick++ & 1) === 0) grainOff = [Math.random() * GRAIN, Math.random() * GRAIN];
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.globalAlpha = Gr.strength;
+    ctx.translate(-grainOff[0], -grainOff[1]);
+    ctx.fillStyle = grainPat;
+    ctx.fillRect(0, 0, canvas.width + GRAIN, canvas.height + GRAIN);
+    ctx.restore();
+  }
+
+  /* Look tuning (debug panel, or level.view.tune): values -100..100, 0 = unchanged.
+   * brightness/contrast/saturation/hue/sepia are CSS filters on the canvas (GPU, no pixel reads);
+   * temperature, tint, fade, shadows and highlights are blended overlays; vignette, grain, moonlight and
+   * glow scale the level's own settings. */
+  // tune may be flat ({ brightness: 10 }) or per period ({ past: {...}, present: {...} }).
+  var tuneAll = level.view.tune || {}, tune = {}, tunePeriod = null, cssKey = null;
+  function periodTune(p) {
+    var perPeriod = (level.periods || []).some(function (d) { return tuneAll[d.id] && typeof tuneAll[d.id] === 'object'; });
+    return perPeriod ? (tuneAll[p] || {}) : tuneAll;
+  }
+  function selectTune(p) {
+    tunePeriod = p;
+    tune = periodTune(p);
+    applyCssTune();
+  }
+  function tv(k) { return (tune[k] || 0) / 100; }
+  function applyCssTune() {
+    var f = [];
+    if (tv('brightness')) f.push('brightness(' + (1 + tv('brightness')).toFixed(3) + ')');
+    if (tv('contrast')) f.push('contrast(' + (1 + tv('contrast')).toFixed(3) + ')');
+    if (tv('saturation')) f.push('saturate(' + (1 + tv('saturation')).toFixed(3) + ')');
+    if (tv('hue')) f.push('hue-rotate(' + (tv('hue') * 180).toFixed(1) + 'deg)');
+    if (tv('sepia') > 0) f.push('sepia(' + tv('sepia').toFixed(3) + ')');
+    var css = f.join(' ');
+    if (css !== cssKey) { canvas.style.filter = css; cssKey = css; }
+  }
+  function screenFill(op, color, alpha) {
+    if (alpha <= 0.002) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = op;
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+  function overlays() {
+    var T = tv('temperature'), N = tv('tint'), F = tv('fade'), S = tv('shadows'), H = tv('highlights');
+    if (T) screenFill('soft-light', T > 0 ? 'rgb(255,140,40)' : 'rgb(40,120,255)', Math.abs(T) * 0.7);
+    if (N) screenFill('soft-light', N > 0 ? 'rgb(230,40,200)' : 'rgb(40,220,80)', Math.abs(N) * 0.6);
+    // Fade lifts the blacks (matte film look); negative crushes them.
+    if (F > 0) screenFill('lighten', 'rgb(' + Math.round(70 * F) + ',' + Math.round(70 * F) + ',' + Math.round(80 * F) + ')', 1);
+    if (F < 0) screenFill('color-burn', 'rgb(200,200,200)', -F * 0.6);
+    // Shadows: lift (screen) or deepen (multiply) the dark tones more than the light ones.
+    if (S > 0) screenFill('screen', 'rgb(60,62,72)', S);
+    if (S < 0) screenFill('multiply', 'rgb(120,120,128)', -S * 0.8);
+    // Highlights: brighten (color-dodge) or pull down (darken) the light tones.
+    if (H > 0) screenFill('color-dodge', 'rgb(70,70,70)', H);
+    if (H < 0) screenFill('darken', 'rgb(150,150,155)', -H);
+  }
+
   function drawObjects(t, objs) {
     objs.forEach(function (o) {
       if (showOutlines && highlight !== o.id) {
@@ -231,6 +458,7 @@ LM.createRenderer = function (canvas, level, images) {
 
   function frame(t) {
     var st = getState();
+    if (st.view && st.view.period !== tunePeriod) selectTune(st.view.period); // each period has its own look
     var s = scale();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#090b16';
@@ -245,8 +473,13 @@ LM.createRenderer = function (canvas, level, images) {
     if (k >= 1) prevPlate = null;
 
     if (effects.draw) effects.draw(ctx, t, st, fx);
+    grade(st);
     featherEdges();
-    tiltShift(); // after the edge feather (blurs it a little more), before the UI markers (stay sharp)
+    // Depth of field after the edge feather (blurs it a little more), before the UI markers (stay sharp).
+    if (!focusBlur(st)) tiltShift();
+    overlays();
+    vignette();
+    grain();
     drawObjects(t, st.objects || []);
     requestAnimationFrame(frame);
   }
@@ -268,6 +501,8 @@ LM.createRenderer = function (canvas, level, images) {
     },
     setHighlight: function (id, fromKeys) { highlight = id; highlightFromKeys = !!fromKeys; },
     setShowOutlines: function (on) { showOutlines = !!on; },
+    getTune: function () { return tuneAll; },
+    setTune: function (t) { tuneAll = t || {}; selectTune(tunePeriod); },
     setInsets: function (top, bottom) { inset.top = top; inset.bottom = bottom; clampCam(); },
     toImage: toImage,
     toScreen: toScreen,

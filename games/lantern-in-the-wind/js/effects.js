@@ -66,7 +66,8 @@ window.LM = window.LM || {};
   function treeWind(t, windy, reduceMotion) {
     var m = reduceMotion ? 0.3 : 1;
     var calm = Math.sin(t / 2300) * 0.9 + Math.sin(t / 1370 + 1.1) * 0.5;
-    if (!windy) return { lean: 0.5 * calm * m, rustle: 0.25 * m, speed: 0.6 };
+    // Still air: a slow, visible breathing sway, clearly weaker than the gusts.
+    if (!windy) return { lean: 0.9 * calm * m, rustle: 0.45 * m, speed: 0.6 };
     // Gusts arrive irregularly (incommensurate periods), lean the tree, then let it spring back.
     var g = Math.min(1, Math.max(0, Math.sin(t / 3100) * 0.6 + Math.sin(t / 1900 + 2.0) * 0.4 + Math.sin(t / 5300 + 0.7) * 0.3));
     return { lean: 0.5 * (calm * 0.7 - (0.6 + 2.2 * g)) * m, rustle: 0.5 * (0.7 + 1.5 * g) * m, speed: 1 + 0.8 * g };

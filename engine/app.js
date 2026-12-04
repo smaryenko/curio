@@ -135,7 +135,7 @@
   // the signature changes, the object is unseen again and its pulse marker returns.
   // An object may also define seenVariant(view, hasClue) to add its own condition.
   function contentSignature(id) {
-    var c = world.inspect(id) || {};
+    var c = world.inspectAtRest(id) || {};
     var src = (c.title || '') + '|' + (c.body || '') + '|' +
       (c.doc ? JSON.stringify(c.doc) : '') + '|' +
       (c.actions || []).map(function (a) { return a.id + (a.closeup ? '>' + a.closeup : ''); }).join(',') + '|' +
@@ -440,6 +440,7 @@
     var canvas = $('scene');
     renderer = LM.createRenderer(canvas, level, images);
     renderer.setShowOutlines(prefs.showOutlines);
+    if (LM.debugPanel) LM.debugPanel(renderer, level, function () { return world.state().period; }); // #debug in the URL: look-tuning sliders
     renderer.setSources(function () {
       return Object.assign({}, world.state(), { view: world.view(), objects: world.objectsHere() });
     }, function (id) {

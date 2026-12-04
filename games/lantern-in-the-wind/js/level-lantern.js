@@ -61,8 +61,22 @@ LM.levels['lantern-in-the-wind'] = {
     imageSize: [1264, 848],
     crop: [95, 35, 1070, 770], // x, y, w, h: the diorama base
     maxZoom: 2.5,
-    // Miniature-photo depth of field (image px): sharp band around the lantern and gate, soft far and near.
-    tiltShift: { focusY: 420, sharp: 110, soft: 220, blur: 4 }
+    // Default look per period, tuned by the owner in the #debug panel (-100..100, 0 = unchanged).
+    tune: {
+      past:    { brightness: 15, contrast: 15, shadows: 15, highlights: 15, fade: 5, saturation: 35, temperature: 35, tint: -1, sepia: -30 },
+      present: { brightness: 20, contrast: 5, highlights: 15, fade: 5, saturation: 25, temperature: 40, tint: 3, sepia: -50, moonlight: -10 }
+    },
+    // No depth-of-field blur (owner's choice). The engine still supports `tiltShift` / `focus` if wanted later.
+    // Cool moonlit shadows; a warm pool around the lantern only while it burns.
+    grade: function (st) {
+      var lit = st.view && st.view.lanternUsable && (st.lantern === 'lit' || st.view.lanternSteady);
+      return {
+        cool: { color: 'rgb(196,206,232)', strength: 0.22 },
+        warm: { at: [742, 494], r: 260, color: 'rgb(255,168,88)', strength: lit ? 0.4 : 0 }
+      };
+    },
+    vignette: { strength: 0.55, inner: 0.5 },
+    grain: { strength: 0.07 }
   },
 
   anchors: {
@@ -107,7 +121,9 @@ LM.levels['lantern-in-the-wind'] = {
       dot: [838, 420], // on the open gate's leading edge
       // Shut, the gate panel sits further right: mark its lattice, above the bar.
       place: function (v) { return v.gateOpen ? null : { dot: [886, 362] }; },
-      shape: [[808, 248], [975, 295], [968, 470], [900, 520], [812, 480]] },
+      shape: [[808, 248], [975, 295], [968, 470], [900, 520], [812, 480]],
+      // Sharp area (depth of field): the whole gate frame, roof, left post and bar end, measured on the plates.
+      focusShape: [[812, 236], [995, 292], [990, 472], [905, 522], [806, 485]] },
     { id: 'bridge', name: 'Wooden bridge', periods: ['present', 'past'],
       dot: [482, 505],
       shape: [[360, 500], [450, 450], [530, 440], [606, 470], [600, 522], [440, 592], [362, 562]] },
