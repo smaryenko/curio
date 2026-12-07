@@ -36,7 +36,17 @@
     var play = document.createElement('span'); play.className = 'play'; play.textContent = T('Play →');
     // Play and the play time share the bottom row: Play left, time in the bottom-right corner.
     var foot = document.createElement('div'); foot.className = 'card-foot';
-    foot.appendChild(play); foot.appendChild(meta);
+    // Difficulty: filled (gold) stars out of 3, the rest white.
+    var d = g.difficulty || 1, stars = document.createElement('span');
+    stars.className = 'stars-rating'; stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', T('Difficulty {d} of 3', { d: d }));
+    for (var k = 0; k < 3; k++) {
+      var st = document.createElement('span'); st.className = k < d ? 'on' : ''; st.textContent = '★';
+      st.setAttribute('aria-hidden', 'true'); stars.appendChild(st);
+    }
+    var right = document.createElement('span'); right.className = 'foot-right';
+    right.appendChild(stars); right.appendChild(meta);
+    foot.appendChild(play); foot.appendChild(right);
     body.appendChild(h); body.appendChild(p); body.appendChild(foot);
     a.appendChild(th); a.appendChild(body); li.appendChild(a); list.appendChild(li);
   });

@@ -1,4 +1,4 @@
-/* Level-specific scene effects for The Lantern in the Wind.
+/* Level-specific scene effects for The Caretaker's Lantern.
  * Called by the shared renderer each frame in image space. Visual only. */
 window.LM = window.LM || {};
 

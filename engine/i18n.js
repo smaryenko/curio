@@ -152,6 +152,7 @@ window.LM = window.LM || {};
     'Mysteries': 'Таємниці',
     'Curio · little mysteries': 'Curio · маленькі таємниці',
     'Play →': 'Грати →',
-    '{n} min': '{n} хв'
+    '{n} min': '{n} хв',
+    'Difficulty {d} of 3': 'Складність {d} з 3'
   });
 })();

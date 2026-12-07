@@ -1,4 +1,4 @@
-/* Level content: The Lantern in the Wind.
+/* Level content: The Caretaker's Lantern.
  * Pure data + pure functions. No DOM access. Image coordinates refer to the
  * 1264x848 plates in assets/. */
 window.LM = window.LM || {};
@@ -14,8 +14,8 @@ function lanternReadyToRelight(has) {
 
 LM.levels['lantern-in-the-wind'] = {
   id: 'lantern-in-the-wind',
-  title: 'The Lantern in the Wind',
-  prompt: 'Why does the shrine lantern keep going out, even though the night is calm?',
+  title: "The Caretaker's Lantern",
+  prompt: 'Why does the shrine lantern keep going out?',
 
   periods: [
     { id: 'past', label: 'Past', arrive: 'You step back to an evening long ago.' },

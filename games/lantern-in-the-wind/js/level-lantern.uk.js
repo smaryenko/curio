@@ -1,8 +1,8 @@
 LM.i18n.add('uk', {
   // Level
-  'The Lantern in the Wind': 'Ліхтар і вітер',
-  'Why does the shrine lantern keep going out, even though the night is calm?':
-    'Чому ліхтар біля святилища постійно гасне, хоча ніч стоїть тиха й безвітряна?',
+  "The Caretaker's Lantern": 'Ліхтар доглядача',
+  'Why does the shrine lantern keep going out?':
+    'Чому ліхтар біля святилища постійно гасне?',
   'Past': 'Минуле',
   'Present': 'Сьогодні',
   'You step back to an evening long ago.': 'Ви повертаєтеся в один із давніх вечорів.',
