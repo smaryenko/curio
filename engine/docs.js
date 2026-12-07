@@ -97,9 +97,9 @@
     root.tabIndex = 0;
     var view = el('div', 'paper-view');
     var nav = el('div', 'book-nav');
-    var prev = el('button', 'btn book-prev', '‹ Previous');
+    var prev = el('button', 'btn book-prev', LM.t('‹ Previous'));
     var label = el('span', 'book-page');
-    var next = el('button', 'btn book-next', 'Next ›');
+    var next = el('button', 'btn book-next', LM.t('Next ›'));
     prev.type = next.type = 'button';
     label.setAttribute('aria-live', 'polite');
     nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next);
@@ -164,8 +164,8 @@
     // Label, dots and buttons follow the target page at once, even mid-turn.
     function updateControls() {
       var a = st.i + 1, z = Math.min(st.i + L.per, pages.length);
-      label.textContent = (a === z ? 'Page ' + a : 'Pages ' + a + '–' + z) + ' of ' + pages.length;
-      root.setAttribute('aria-label', (doc.label || 'Book') + ', ' + label.textContent);
+      label.textContent = a === z ? LM.t('Page {a} of {n}', { a: a, n: pages.length }) : LM.t('Pages {a}–{z} of {n}', { a: a, z: z, n: pages.length });
+      root.setAttribute('aria-label', (doc.label || LM.t('Book')) + ', ' + label.textContent);
       var steps = Math.ceil(pages.length / L.per), cur = Math.floor(st.i / L.per);
       if (dots.children.length !== steps) {
         dots.innerHTML = '';

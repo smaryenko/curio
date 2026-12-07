@@ -1,18 +1,43 @@
 /* Curio launcher: builds the game cards from LM.catalog and adds decorative petals. */
 (function () {
+  var T = LM.t, lang = LM.i18n.lang();
+
+  // Static page text marked with data-i18n.
+  Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (n) {
+    n.textContent = T(n.textContent.trim());
+  });
+  document.title = T('Curio · Little Mysteries');
+
+  // EN / UA switch (top left).
+  var sw = document.getElementById('lang-switch');
+  sw.setAttribute('aria-label', T('Language'));
+  LM.i18n.langs.forEach(function (l) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.lang = l.id;
+    b.setAttribute('aria-checked', lang === l.id ? 'true' : 'false');
+    b.setAttribute('aria-label', l.name);
+    b.textContent = l.label;
+    b.addEventListener('click', function () { LM.i18n.set(l.id); });
+    sw.appendChild(b);
+  });
+
   var list = document.getElementById('games');
   LM.catalog.forEach(function (g) {
+    var loc = (g.i18n && g.i18n[lang]) || {};
     var li = document.createElement('li');
     var a = document.createElement('a'); a.className = 'card'; a.href = g.path;
     var th = document.createElement('div'); th.className = 'thumb';
     var img = document.createElement('img'); img.src = g.thumbnail; img.alt = ''; img.loading = 'lazy';
-    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = g.length;
-    th.appendChild(img); th.appendChild(meta);
+    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = loc.length || g.length;
+    th.appendChild(img);
     var body = document.createElement('div'); body.className = 'body';
-    var h = document.createElement('h3'); h.textContent = g.title;
-    var p = document.createElement('p'); p.textContent = g.prompt;
-    var play = document.createElement('span'); play.className = 'play'; play.textContent = 'Play →';
-    body.appendChild(h); body.appendChild(p); body.appendChild(play);
+    var h = document.createElement('h3'); h.textContent = loc.title || g.title;
+    var p = document.createElement('p'); p.textContent = loc.prompt || g.prompt;
+    var play = document.createElement('span'); play.className = 'play'; play.textContent = T('Play →');
+    // Play and the play time share the bottom row: Play left, time in the bottom-right corner.
+    var foot = document.createElement('div'); foot.className = 'card-foot';
+    foot.appendChild(play); foot.appendChild(meta);
+    body.appendChild(h); body.appendChild(p); body.appendChild(foot);
     a.appendChild(th); a.appendChild(body); li.appendChild(a); list.appendChild(li);
   });
 

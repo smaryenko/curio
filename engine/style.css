@@ -217,6 +217,128 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
   padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.06); }
 .journal .txt { margin-top: 4px; color: #d9d5cc; font-size: 14px; }
 
+/* ---------- flip cards (journal + answer) ---------- */
+/* All cards are equal squares: 2 per row on phones, 3 on mid widths, 4 on desktop. */
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
+@media (min-width: 480px) { .cards { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 760px) {
+  .cards { grid-template-columns: repeat(4, 1fr); }
+}
+.card { position: relative; aspect-ratio: 1; border-radius: 14px; perspective: 900px; }
+.card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s var(--ease); }
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.card-face {
+  position: absolute; inset: 0; display: flex; flex-direction: column; text-align: left;
+  border-radius: 14px; overflow: hidden; background: rgba(255,255,255,.05); border: 1px solid var(--line);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  transition: border-color .2s, box-shadow .25s, background .2s;
+}
+.card-front:hover, .card-back:hover { background: rgba(255,255,255,.08); }
+/* Front: image and caption share one grid cell; the caption (later in DOM) paints on top, pinned to the bottom. */
+.card-front { display: grid; grid-template: 1fr / 1fr; padding: 0; }
+.card-art { grid-area: 1 / 1; min-height: 0; background: #141a2c; }
+.card-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-cap {
+  grid-area: 1 / 1; align-self: end; position: relative; padding: 28px 10px 9px; display: flex; flex-direction: column; gap: 1px;
+  background: linear-gradient(to top, rgba(9,11,22,.92) 0%, rgba(9,11,22,.78) 55%, transparent);
+}
+.card-cap strong { font-size: 13px; font-weight: 650; line-height: 1.25; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.card-cap span { font-size: 12px; line-height: 1.3; color: #cfccd8; }
+/* Back: no scrolling; app.js shrinks --fs until the text fits the square. */
+.card-back { --fs: 14px; transform: rotateY(180deg); padding: 10px 11px 11px; gap: calc(var(--fs) * .35); overflow: hidden; background: rgba(28,32,52,.96); }
+.card-back strong { font-size: var(--fs); font-weight: 650; line-height: 1.2; padding-right: 30px; flex: none; }
+.card-back .tag { margin-left: 0; align-self: flex-start; flex: none; font-size: calc(var(--fs) * .72); }
+.card-text { font-size: var(--fs); line-height: 1.38; color: #e4e0d7; }
+.card-info {
+  position: absolute; z-index: 2; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font: italic 700 15px/1 Georgia, serif;
+  background: rgba(9,11,22,.62); color: var(--text); border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.card-info::before { content: ""; position: absolute; inset: -6px; } /* larger touch target */
+.card.flipped .card-info { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+
+/* Selected for the solution: orange. Correct: green. */
+.card.selected .card-face { border: 2px solid var(--accent); box-shadow: 0 0 0 3px rgba(243,180,106,.22); }
+.answer.correct .card.selected .card-face { border-color: #6fcf8a; box-shadow: 0 0 0 3px rgba(111,207,138,.28); }
+.answer.correct .card:not(.selected) { opacity: .4; transition: opacity .4s; }
+.card.shake { animation: shake .45s ease-in-out; }
+@keyframes shake {
+  20% { transform: translateX(-6px); } 40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); } 80% { transform: translateX(3px); }
+}
+
+/* Card sheets: compact header so the cards get the room. */
+.sheet.wide .sheet-head { padding: 6px 8px 0 20px; }
+.sheet.wide .sheet-head .titles { padding-top: 6px; }
+.sheet.wide .sheet-head .eyebrow { font-size: 10px; }
+.sheet.wide .sheet-head h2 { font-size: 18px; line-height: 1.25; margin-top: 0; }
+.sheet.wide .sheet-body { padding: 2px 20px calc(16px + var(--safe-b)); }
+.answer fieldset { margin-top: 8px; }
+.answer fieldset:first-child { margin-top: 0; }
+.answer legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.answer .cards { gap: 8px; margin-top: 0; }
+
+/* Desktop: size cards from the available height so all three rows fit without scrolling.
+ * If cards get narrow, more columns fit per row, which needs fewer rows. */
+@media (min-width: 760px) {
+  /* --cs: card size from the viewport height (3 rows + header + footer ≈ 250px of chrome).
+   * The sheet width follows from 4 cards, so there is no empty side space. */
+  .sheet.wide {
+    --cs: clamp(110px, calc((94dvh - 250px) / 3), 230px);
+    width: min(calc(100vw - 48px), calc(var(--cs) * 4 + 24px + 40px));
+    max-height: 94dvh;
+  }
+  .sheet.wide .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Answer panel footer: pinned to the bottom; feedback above the buttons so it is never hidden. */
+.answer-foot {
+  /* Sticky offsets are measured inside the body's bottom padding, so cancel it to sit flush with the edge. */
+  position: sticky; bottom: calc(-16px - var(--safe-b)); z-index: 3; margin: 10px -20px calc(-16px - var(--safe-b));
+  padding: 12px 20px calc(12px + var(--safe-b));
+  background: linear-gradient(to top, rgba(18,21,38,.98) 85%, rgba(18,21,38,0));
+}
+@media (min-width: 760px) {
+  .answer-foot { margin-top: 16px; }
+}
+.answer-foot .feedback { margin: 0 0 8px; padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+.answer-foot .actions { margin-top: 0; flex-wrap: nowrap; }
+.answer-foot .actions .btn.primary { flex: 2 1 auto; }
+
+/* Layer over an open sheet (e.g. hints over the answer panel). */
+.sheet-layer {
+  position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(4,5,12,.55); border-radius: inherit; opacity: 0; transition: opacity .22s var(--ease);
+}
+.sheet-layer.open { opacity: 1; }
+.sheet-layer-panel {
+  width: min(460px, 100%); max-height: calc(100% - 16px); display: flex; flex-direction: column; overflow: hidden;
+  background: #151829; /* opaque */ border: 1px solid var(--line-strong); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  transform: translateY(8px) scale(.98); transition: transform .25s var(--ease);
+}
+.sheet-layer.open .sheet-layer-panel { transform: none; }
+.sheet-layer-panel:focus { outline: none; }
+/* Same header/body metrics as a normal sheet (undo the compact .sheet.wide overrides). */
+.sheet.wide .sheet-layer-panel .sheet-head { padding: 12px 12px 4px 22px; }
+.sheet.wide .sheet-layer-panel .sheet-head .titles { padding-top: 8px; }
+.sheet.wide .sheet-layer-panel .sheet-head .eyebrow { font-size: 11px; }
+.sheet.wide .sheet-layer-panel .sheet-head h2 { font-size: 21px; line-height: inherit; margin-top: 2px; }
+.sheet-layer-panel .sheet-body, .sheet.wide .sheet-layer-panel .sheet-body { padding: 6px 22px calc(22px + var(--safe-b)); }
+.sheet-layer-panel .grab { flex: none; }
+@media (min-width: 760px) { .sheet-layer-panel .grab { display: none; } }
+/* Mobile: the layer is a bottom sheet, flush with the bottom edge. */
+@media (max-width: 759px) {
+  .sheet-layer { align-items: flex-end; padding: 0; }
+  .sheet-layer-panel { width: 100%; max-height: 85%; border-radius: 22px 22px 0 0; border-bottom: 0; transform: translateY(24px); }
+}
+/* Opaque sheet variant (hints). */
+.sheet.solid { background: #151829; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Undiscovered clue: face-down card back. */
+.card.placeholder { overflow: hidden; border: 1px solid var(--line); opacity: .55; }
+.card.placeholder img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
 .hint { display: flex; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); margin-top: 8px; }
 .hint .n { flex: none; width: 24px; height: 24px; border-radius: 8px; background: rgba(243,180,106,.16); color: var(--accent);
   font-size: 12px; font-weight: 700; display: grid; place-items: center; }
@@ -305,3 +427,8 @@ legend { font-weight: 650; margin-bottom: 8px; padding: 0; }
   width: 100%; margin-top: 8px; box-sizing: border-box; resize: vertical; border-radius: 8px; padding: 6px;
   border: 1px solid var(--line); background: rgba(0,0,0,.25); color: var(--muted); font: 12px/1.3 ui-monospace, monospace;
 }
+
+/* Language switch (menu): small segmented EN / UA control. */
+.lang-switch { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid var(--line); }
+.lang-switch button { min-width: 44px; height: 34px; padding: 0 10px; border-radius: 9px; font-weight: 650; font-size: 13px; color: var(--muted); }
+.lang-switch button[aria-checked="true"] { background: var(--accent); color: var(--accent-ink); }

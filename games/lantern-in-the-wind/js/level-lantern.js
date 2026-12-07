@@ -63,7 +63,7 @@ LM.levels['lantern-in-the-wind'] = {
     maxZoom: 2.5,
     // Default look per period, tuned by the owner in the #debug panel (-100..100, 0 = unchanged).
     tune: {
-      past:    { brightness: 15, contrast: 15, shadows: 15, highlights: 15, fade: 5, saturation: 35, temperature: 35, tint: -1, sepia: -30 },
+      past:    { brightness: 10, contrast: 10, shadows: 15, highlights: 15, fade: 5, saturation: 35, temperature: 35, tint: -1, sepia: -30 },
       present: { brightness: 20, contrast: 5, highlights: 15, fade: 5, saturation: 25, temperature: 40, tint: 3, sepia: -50, moonlight: -10 }
     },
     // No depth-of-field blur (owner's choice). The engine still supports `tiltShift` / `focus` if wanted later.
@@ -139,20 +139,29 @@ LM.levels['lantern-in-the-wind'] = {
   ],
 
   /* Clues: `observation` is literal; interpretation is the player's job. */
+  /* Cards: `summary` is the short front line, `text` the full back, `image` the vignette. */
+  cardBack: 'assets/cards/back.jpg',
   clues: {
-    'lantern-gutters': { title: 'The lantern gutters', modality: 'visual',
+    'lantern-gutters': { title: 'A guttering flame', modality: 'visual',
+      image: 'assets/cards/lantern-gutters.jpg', summary: 'It dies soon after lighting.',
       text: 'The lantern is intact, yet its flame shudders and goes out within moments of being lit.' },
     'directional-leaves': { title: 'Drifting leaves', modality: 'environmental',
+      image: 'assets/cards/directional-leaves.jpg', summary: 'Petals all drift one way.',
       text: 'Sakura petals and leaves beside the lantern travel one way: from the side gate towards the lantern.' },
     'still-pond': { title: 'A still pond', modality: 'environmental',
+      image: 'assets/cards/still-pond.jpg', summary: 'The water lies almost flat.',
       text: 'The pond surface is almost flat. The tree and the far side of the garden barely move.' },
     'caretaker-note': { title: "Caretaker's note", modality: 'text',
+      image: 'assets/cards/caretaker-note.jpg', summary: 'Haru relit it four times.',
       text: 'Haru relit the lantern four times. The wick is new and the oil is full. The garden felt unusually still.' },
-    'gate-open': { title: 'The side gate was left open', modality: 'visual',
+    'gate-open': { title: 'An open gate', modality: 'visual',
+      image: 'assets/cards/gate-open.jpg', summary: 'The side gate stood open.',
       text: 'The side gate on the far fence had been left standing open. A narrow passage lies beyond it.' },
     'maintenance-entry': { title: 'Garden logbook', modality: 'text',
+      image: 'assets/cards/maintenance-entry.jpg', summary: 'A note on the old latch.',
       text: 'The side gate was left open for deliveries. The old latch only holds when pressed fully home.' },
     'gate-closed-effect': { title: 'A steady flame', modality: 'interactive',
+      image: 'assets/cards/gate-closed-effect.jpg', summary: 'Gate shut, the flame holds.',
       text: 'With the side gate latched, the leaves lie still and the relit lantern keeps burning.' }
   },
 
@@ -166,17 +175,22 @@ LM.levels['lantern-in-the-wind'] = {
   resolution: {
     unlock: {
       requiredClues: ['directional-leaves', 'gate-open', 'gate-closed-effect'],
-      requiredActions: ['secure-side-gate']
+      // No required action: 'gate-closed-effect' can only be found after securing the gate.
+      requiredActions: []
     },
     question: 'What caused the lantern to keep going out?',
     causes: [
-      { id: 'oil-ran-out', label: 'The lantern ran out of oil',
+      { id: 'oil-ran-out', label: 'Out of oil', summary: 'The oil cup ran dry.',
+        image: 'assets/cards/oil-ran-out.jpg',
         feedback: "The caretaker's note says the oil is full." },
-      { id: 'damp-wick', label: 'The wick was damp or worn',
+      { id: 'damp-wick', label: 'A damp wick', summary: 'The wick was wet or worn.',
+        image: 'assets/cards/damp-wick.jpg',
         feedback: 'The wick is new, and the same lantern burns steadily now.' },
-      { id: 'pond-chill', label: 'Cold air rising off the pond',
+      { id: 'pond-chill', label: 'Chill off the pond', summary: 'Cold air rose off the water.',
+        image: 'assets/cards/pond-chill.jpg',
         feedback: 'The pond is calm, and the leaves drift from the other side of the garden.' },
-      { id: 'airflow-channelled-by-gate', label: 'A breeze channelled through the open side gate' }
+      { id: 'airflow-channelled-by-gate', label: 'Draft from the gate', summary: 'Air ran through the open gate.',
+        image: 'assets/cards/airflow-channelled-by-gate.jpg' }
     ],
     correctCause: 'airflow-channelled-by-gate',
     maxEvidence: 3,

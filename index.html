@@ -6,77 +6,20 @@
   <meta name="theme-color" content="#0b0b1a">
   <title>Curio · Little Mysteries</title>
   <meta name="description" content="Curio: little mysteries in miniature worlds. Observe, change the past, and explain what happened.">
-  <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/brand/favicon-32.png" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
+  <link rel="icon" href="assets/brand/favicon-32.png?v=2" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png?v=2">
   <meta property="og:title" content="Curio · Little Mysteries">
   <meta property="og:description" content="Little mysteries in miniature worlds.">
   <meta property="og:image" content="assets/brand/preview.png">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="assets/brand/brand.css?v=3">
-  <link rel="stylesheet" href="home/home.css?v=3">
+  <link rel="stylesheet" href="home/home.css?v=8">
 </head>
 <body>
   <div class="sky" aria-hidden="true">
     <div class="stars"></div>
-    <svg class="moon" viewBox="0 0 200 200" aria-hidden="true">
-      <defs>
-        <radialGradient id="m-base" cx="42%" cy="38%" r="62%">
-          <stop offset="0" stop-color="#fbf6ea"/>
-          <stop offset=".55" stop-color="#e9e1cf"/>
-          <stop offset=".85" stop-color="#cfc6b2"/>
-          <stop offset="1" stop-color="#a99f8c"/>
-        </radialGradient>
-        <!-- limb darkening + a faint terminator on the lower right -->
-        <radialGradient id="m-limb" cx="38%" cy="34%" r="72%">
-          <stop offset=".6" stop-color="#000" stop-opacity="0"/>
-          <stop offset=".9" stop-color="#1d1a2e" stop-opacity=".28"/>
-          <stop offset="1" stop-color="#1d1a2e" stop-opacity=".55"/>
-        </radialGradient>
-        <radialGradient id="m-crater" cx="45%" cy="40%" r="60%">
-          <stop offset="0" stop-color="#8f8676" stop-opacity=".55"/>
-          <stop offset=".75" stop-color="#9c937f" stop-opacity=".25"/>
-          <stop offset="1" stop-color="#fff8e8" stop-opacity=".35"/>
-        </radialGradient>
-        <filter id="m-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter>
-        <filter id="m-grain">
-          <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="7"/>
-          <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .32  0 0 0 0 .28  0 0 0 .55 0"/>
-        </filter>
-        <filter id="m-mottle">
-          <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="3"/>
-          <feColorMatrix values="0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .38  0 0 0 1.6 -.75"/>
-          <feGaussianBlur stdDeviation="1.2"/>
-        </filter>
-        <clipPath id="m-disc"><circle cx="100" cy="100" r="92"/></clipPath>
-      </defs>
-      <circle cx="100" cy="100" r="92" fill="url(#m-base)"/>
-      <g clip-path="url(#m-disc)">
-        <!-- maria: the large dark basaltic plains -->
-        <g fill="#8a8373" opacity=".5" filter="url(#m-soft)">
-          <path d="M58 52c14-10 34-8 42 4 6 9-2 20-14 22-10 2-14 12-26 10-12-2-16-14-12-22 2-6 5-10 10-14z"/>
-          <path d="M104 62c10-6 26-4 32 6 5 8-1 18-11 18-9 0-12 8-21 6-8-2-10-10-7-17 2-6 3-10 7-13z"/>
-          <path d="M72 100c10-4 22 0 26 8s-2 18-12 22c-9 4-20 2-24-6-5-9 0-21 10-24z"/>
-          <path d="M112 98c8-2 16 2 18 9 2 8-4 14-11 15-8 1-14-4-14-11 0-6 2-11 7-13z"/>
-          <ellipse cx="140" cy="88" rx="9" ry="7"/>
-        </g>
-        <rect width="200" height="200" filter="url(#m-mottle)" opacity=".45"/>
-        <rect width="200" height="200" filter="url(#m-grain)" opacity=".35"/>
-        <!-- a few craters, with bright rims on the lit side -->
-        <circle cx="92" cy="156" r="9" fill="url(#m-crater)"/>
-        <circle cx="92" cy="156" r="2.4" fill="#fffaf0" opacity=".7"/>
-        <circle cx="146" cy="128" r="5" fill="url(#m-crater)"/>
-        <circle cx="54" cy="128" r="4" fill="url(#m-crater)"/>
-        <circle cx="124" cy="40" r="3.5" fill="url(#m-crater)"/>
-        <circle cx="160" cy="62" r="3" fill="url(#m-crater)"/>
-        <!-- faint rays from the bright southern crater -->
-        <g stroke="#fffaf0" stroke-width="1.2" opacity=".14" filter="url(#m-soft)">
-          <path d="M92 156L60 112M92 156l40-36M92 156L74 196M92 156l38 20"/>
-        </g>
-        <circle cx="100" cy="100" r="92" fill="url(#m-limb)"/>
-      </g>
-    </svg>
+    <img class="moon" src="assets/brand/moon.webp?v=2" alt="">
     <div class="hills">
       <svg viewBox="0 0 1440 300" preserveAspectRatio="none">
         <path d="M0 210 C 180 150 320 170 470 140 S 760 90 900 130 1180 190 1440 120 V300 H0Z" fill="#141233" opacity=".9"/>
@@ -85,21 +28,23 @@
     </div>
   </div>
 
+  <div class="lang-switch" id="lang-switch" role="radiogroup" aria-label="Language"></div>
+
   <div class="wrap">
     <header>
-      <div class="logo"><img src="assets/brand/icon-192.png" alt=""><h1>Curio</h1></div>
-      <div class="sub">little mysteries</div>
-      <p class="tag">Tiny worlds with a question. Look closely, change the past, and explain what happened.</p>
+      <div class="logo"><img src="assets/brand/logo.webp?v=1" alt="" width="44" height="44"><h1>Curio</h1></div>
+      <div class="sub" data-i18n>little mysteries</div>
+      <p class="tag" data-i18n>Tiny worlds with a question. Look closely, change the past, and explain what happened.</p>
     </header>
     <main>
-      <h2 class="section">Mysteries</h2>
       <ul id="games"></ul>
       <noscript><p>Curio needs JavaScript to run.</p></noscript>
     </main>
-    <footer>Curio · little mysteries</footer>
+    <footer data-i18n>Curio · little mysteries</footer>
   </div>
 
-  <script src="games/catalog.js?v=3"></script>
-  <script src="home/home.js?v=3"></script>
+  <script src="engine/i18n.js?v=1"></script>
+  <script src="games/catalog.js?v=4"></script>
+  <script src="home/home.js?v=5"></script>
 </body>
 </html>

@@ -37,38 +37,39 @@ window.LM = window.LM || {};
 
   /* ---------- HUD shell ---------- */
   function buildShell(opts) {
+    var t = LM.t || function (x) { return x; };
     var b = document.body;
     b.insertAdjacentHTML('afterbegin',
-      '<main class="stage"><canvas id="scene" tabindex="-1" aria-label="Diorama scene. Tap objects to inspect them. Pinch or scroll to zoom, drag to pan."></canvas></main>' +
+      '<main class="stage"><canvas id="scene" tabindex="-1" aria-label="' + t('Diorama scene. Tap objects to inspect them. Pinch or scroll to zoom, drag to pan.') + '"></canvas></main>' +
       '<header class="topbar">' +
-        '<a class="icon-btn glass" id="btn-home" aria-label="All mysteries">' + icon('home') + '</a>' +
+        '<a class="icon-btn glass" id="btn-home" aria-label="' + t('All mysteries') + '">' + icon('home') + '</a>' +
         '<div class="question glass"><div class="eyebrow" id="level-title"></div><div class="q" id="prompt"></div></div>' +
-        '<button class="icon-btn glass" id="btn-menu" aria-label="Menu">' + icon('menu') + '</button>' +
+        '<button class="icon-btn glass" id="btn-menu" aria-label="' + t('Menu') + '">' + icon('menu') + '</button>' +
       '</header>' +
       '<div class="zoom glass">' +
-        '<button class="icon-btn" id="zoom-in" aria-label="Zoom in">' + icon('plus') + '</button>' +
-        '<button class="icon-btn" id="zoom-out" aria-label="Zoom out">' + icon('minus') + '</button>' +
+        '<button class="icon-btn" id="zoom-in" aria-label="' + t('Zoom in') + '">' + icon('plus') + '</button>' +
+        '<button class="icon-btn" id="zoom-out" aria-label="' + t('Zoom out') + '">' + icon('minus') + '</button>' +
       '</div>' +
-      '<nav class="object-list glass" id="object-list" aria-label="Objects in the scene"></nav>' +
-      '<footer class="dock glass" role="toolbar" aria-label="Game controls">' +
-        '<div class="time" id="time" role="radiogroup" aria-label="Time period" data-on="b">' +
+      '<nav class="object-list glass" id="object-list" aria-label="' + t('Objects in the scene') + '"></nav>' +
+      '<footer class="dock glass" role="toolbar" aria-label="' + t('Game controls') + '">' +
+        '<div class="time" id="time" role="radiogroup" aria-label="' + t('Time period') + '" data-on="b">' +
           '<span class="thumb" aria-hidden="true"></span>' +
           '<button role="radio" id="time-a">' + icon('past') + '<span id="time-a-label"></span></button>' +
           '<button role="radio" id="time-b">' + icon('now') + '<span id="time-b-label"></span></button>' +
         '</div>' +
         '<span class="sep" aria-hidden="true"></span>' +
-        '<button class="icon-btn" id="btn-journal" aria-label="Journal">' + icon('book') + '<span class="badge" id="clue-count" hidden>0</span></button>' +
-        '<button class="icon-btn" id="btn-hint" aria-label="Hints">' + icon('bulb') + '</button>' +
+        '<button class="icon-btn" id="btn-journal" aria-label="' + t('Journal') + '">' + icon('book') + '<span class="badge" id="clue-count" hidden>0</span></button>' +
+        '<button class="icon-btn" id="btn-hint" aria-label="' + t('Hints') + '">' + icon('bulb') + '</button>' +
         '<button class="explain" id="btn-explain">' +
           '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="9"/><circle class="fill" id="explain-ring" cx="12" cy="12" r="9"/></svg>' +
-          '<span id="explain-label">Explain</span>' +
+          '<span id="explain-label">' + t('Explain') + '</span>' +
         '</button>' +
       '</footer>' +
       '<div class="scrim" id="scrim" hidden></div>' +
       '<section class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>' +
         '<div class="grab" aria-hidden="true"></div>' +
         '<div class="sheet-head"><div class="titles"><div class="eyebrow" id="sheet-eyebrow"></div><h2 id="sheet-title"></h2></div>' +
-        '<button class="icon-btn" id="sheet-close" aria-label="Close">' + icon('close') + '</button></div>' +
+        '<button class="icon-btn" id="sheet-close" aria-label="' + t('Close') + '">' + icon('close') + '</button></div>' +
         '<div class="sheet-body" id="sheet-body"></div>' +
       '</section>' +
       '<div class="toasts" id="toasts" role="status" aria-live="polite"></div>');
@@ -91,8 +92,33 @@ window.LM = window.LM || {};
       void sheet.offsetWidth; // start transition from the closed state
       sheet.classList.add('open'); scrim.classList.add('open');
     }
+    function apply(opts) {
+      document.getElementById('sheet-title').textContent = opts.title || '';
+      document.getElementById('sheet-eyebrow').textContent = opts.eyebrow || '';
+      render = opts.render; onCloseCb = opts.onClose || null;
+      sheet.classList.toggle('wide', !!opts.wide); // wider on desktop (card grids)
+      sheet.classList.toggle('solid', !!opts.solid); // opaque background
+    }
+
+    // Layer: a small panel shown on top of the open sheet (which stays visible, dimmed, with its state).
+    var layer = null; // { root, body, render, onClose }
+    function paintLayer() { if (layer) { layer.body.innerHTML = ''; layer.render(layer.body); } }
+    function closeLayer() {
+      if (!layer) return;
+      var l = layer; layer = null;
+      l.root.classList.remove('open');
+      setTimeout(function () { if (l.root.parentNode) l.root.parentNode.removeChild(l.root); }, 250);
+      sheet.focus({ preventScroll: true });
+      if (l.onClose) l.onClose();
+    }
+    function onPop() {
+      if (!isOpen) return;
+      if (layer) { closeLayer(); return; }
+      hide();
+    }
     function hide() {
       if (!isOpen) return;
+      if (layer) { var l = layer; layer = null; if (l.root.parentNode) l.root.parentNode.removeChild(l.root); }
       isOpen = false; render = null;
       sheet.classList.remove('open'); scrim.classList.remove('open');
       hideTimer = setTimeout(function () { sheet.hidden = true; scrim.hidden = true; body.innerHTML = ''; }, 380);
@@ -114,14 +140,13 @@ window.LM = window.LM || {};
       if (ok) api.close(); else e.preventDefault();
     });
     document.getElementById('sheet-close').addEventListener('click', function () { api.close(); });
-    window.addEventListener('popstate', hide);
+    window.addEventListener('popstate', onPop);
 
     var api = {
       /* opts: { title, eyebrow, render(body), onClose } */
       open: function (opts) {
-        document.getElementById('sheet-title').textContent = opts.title || '';
-        document.getElementById('sheet-eyebrow').textContent = opts.eyebrow || '';
-        render = opts.render; onCloseCb = opts.onClose || null;
+        if (layer) { var l0 = layer; layer = null; if (l0.root.parentNode) l0.root.parentNode.removeChild(l0.root); }
+        apply(opts);
         paint();
         body.scrollTop = 0;
         openedAt = performance.now();
@@ -133,17 +158,42 @@ window.LM = window.LM || {};
         }
         sheet.focus({ preventScroll: true }); // focus the dialog itself; no ring on tap
       },
+      /* Open on top of the current sheet; Close / Back returns to it. Falls back to open(). */
+      push: function (opts) {
+        if (!isOpen) return api.open(opts);
+        if (layer) { layer.render = opts.render; paintLayer(); return; }
+        var root = el('div', { class: 'sheet-layer', role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title || '' });
+        var panel = el('div', { class: 'sheet-layer-panel', tabindex: '-1' });
+        panel.appendChild(el('div', { class: 'grab', 'aria-hidden': 'true' })); // same handle as the main sheet (mobile)
+        var head = el('div', { class: 'sheet-head' });
+        var titles = el('div', { class: 'titles' });
+        if (opts.eyebrow) titles.appendChild(el('div', { class: 'eyebrow' }, opts.eyebrow));
+        titles.appendChild(el('h2', null, opts.title || ''));
+        head.appendChild(titles);
+        head.appendChild(el('button', { type: 'button', class: 'icon-btn', 'aria-label': LM.t ? LM.t('Close') : 'Close', html: icon('close'), on: function () { api.close(); } }));
+        var lbody = el('div', { class: 'sheet-body' });
+        panel.appendChild(head); panel.appendChild(lbody); root.appendChild(panel);
+        // Tapping the dimmed area around the layer closes only the layer.
+        root.addEventListener('click', function (e) { if (e.target === root) api.close(); });
+        sheet.appendChild(root);
+        layer = { root: root, body: lbody, render: opts.render, onClose: opts.onClose || null };
+        paintLayer();
+        try { history.pushState({ lmSheet: true }, ''); } catch (e) { /* ignore */ }
+        openedAt = performance.now();
+        void root.offsetWidth; root.classList.add('open');
+        panel.focus({ preventScroll: true });
+      },
       close: function () {
         if (!isOpen) return;
-        if (history.state && history.state.lmSheet) history.back(); // popstate -> hide
-        else hide();
+        if (history.state && history.state.lmSheet) history.back(); // popstate -> onPop
+        else onPop();
       },
       /* Close without touching history (used before a reset). */
       dismiss: function () {
         if (history.state && history.state.lmSheet) { try { history.replaceState(null, ''); } catch (e) { /* ignore */ } }
         hide();
       },
-      refresh: function () { if (isOpen) { var y = body.scrollTop; paint(); body.scrollTop = y; } },
+      refresh: function () { if (isOpen) { var y = body.scrollTop; paint(); body.scrollTop = y; paintLayer(); } },
       isOpen: function () { return isOpen; }
     };
     return api;
