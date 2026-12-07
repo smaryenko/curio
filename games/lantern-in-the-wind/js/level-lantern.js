@@ -43,7 +43,7 @@ LM.levels['lantern-in-the-wind'] = {
   closeups: {
     latch: {
       title: 'The old latch',
-      image: 'assets/latch-closeup.jpg',
+      image: 'assets/latch-closeup.jpg?v=2',
       alt: 'Close-up of a worn wooden gate latch resting just short of its catch.',
       content: function (s) {
         if (s.facts.sideGateSecured) return { body: 'The latch sits fully home in its catch. The gate will stay shut.' };
