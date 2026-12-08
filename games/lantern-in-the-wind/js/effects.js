@@ -135,6 +135,8 @@ window.LM = window.LM || {};
 
   function drawTree(ctx, t, st, fx) {
     var w = treeWind(t, st.view.airflow, fx.reduceMotion);
+    var ta = fx.amount ? fx.amount('tree') : 1;
+    w.lean *= ta; w.rustle *= ta;
     var dt = Math.min(100, Math.max(0, t - lastT)); lastT = t;
     rustlePhase += dt / 1000 * 2.4 * w.speed; // phase speed varies with gusts without jumping
     var k = Math.min(1, (t - swayFade) / SWAY_FADE);
@@ -193,7 +195,8 @@ window.LM = window.LM || {};
   // the same look that tilts the whole board, so everything moves as one model.
   function parOffset(t, fx) {
     var L = fx.look ? fx.look() : [0, 0];
-    return [PAR_AMP * L[0], PAR_AMP * 0.45 * L[1]];
+    var a = fx.amount ? fx.amount('parallax') : 1;
+    return [PAR_AMP * L[0] * a, PAR_AMP * 0.45 * L[1] * a];
   }
   // Shift of the scene at an image point (for layers drawn on top: tree canopy, lantern light).
   function parAt(x, y) {
@@ -211,12 +214,12 @@ window.LM = window.LM || {};
    * Per-frame trig is tabulated (per clump phase, per row/column) so the pixel loop has no Math.sin. */
   var fernTab = new Float32Array(256), fernTabY = new Float32Array(256), strTab = new Float32Array(256);
   var mossSX = null, mossCX = null, mossSY = null, mossCY = null, warpCost = 0, warpSkip = false;
-  function drawParallax(ctx, plate, alpha, t, st, reduceMotion) {
+  function drawParallax(ctx, plate, alpha, t, st, reduceMotion, swayAmt) {
     var p = parPlate(plate);
     if (!p || alpha <= 0) return false;
     var D = LM.parallaxData, W = D.box[2], H = D.box[3];
     var ox = par.off[0], oy = par.off[1];
-    var m = reduceMotion ? 0.3 : 1, s = t / 1000;
+    var m = (reduceMotion ? 0.3 : 1) * (swayAmt == null ? 1 : swayAmt), s = t / 1000;
     // Slow devices: re-warp every other frame (motion is slow, so this is not visible).
     warpSkip = warpCost > 9 ? !warpSkip : false;
     if (!warpSkip || p.lastT === undefined) {
@@ -264,57 +267,6 @@ window.LM = window.LM || {};
     ctx.drawImage(p.canvas, D.box[0], D.box[1]);
     ctx.restore();
     return true;
-  }
-
-  /* Ground mist: a soft tileable texture (assets/mist.png) drifting very slowly across the garden floor,
-   * kept to the diorama surface and strongest towards the front. Very faint by design. */
-  var MIST_FLOOR = [[150, 470], [640, 190], [1125, 470], [640, 760]]; // the base's top surface
-  var mistLayer = null;
-  function drawMist(ctx, t, st, fx) {
-    var img = fx.images.mist;
-    if (!img || !img.width) return;
-    var past = st.view.period === 'past';
-    var drift = fx.reduceMotion ? 0 : t / 1000 * 3.2; // image px per second
-    var W = level.view.imageSize[0], H = level.view.imageSize[1];
-    if (!mistLayer) { mistLayer = document.createElement('canvas'); mistLayer.width = W / 2; mistLayer.height = H / 2; }
-    var g = mistLayer.getContext('2d');
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalCompositeOperation = 'source-over';
-    g.clearRect(0, 0, W / 2, H / 2);
-    // Two layers drifting at different speeds and scales, squashed for the ground plane.
-    g.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    [[1.6, 0.55, 1, 0.65], [2.4, 0.5, -0.6, 0.45]].forEach(function (L) {
-      var sw = img.width * L[0], sh = img.height * L[0] * L[1];
-      var x = ((drift * L[2]) % sw + sw) % sw - sw;
-      g.globalAlpha = L[3];
-      for (var xx = x; xx < W; xx += sw) for (var yy = 120; yy < H; yy += sh) g.drawImage(img, xx, yy, sw, sh);
-    });
-    // Moonlit tint (warmer in the Past's evening light).
-    g.globalAlpha = 1;
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = past ? 'rgb(235,215,200)' : 'rgb(185,200,235)';
-    g.fillRect(0, 0, W / 2, H / 2);
-    g.setTransform(0.5, 0, 0, 0.5, 0, 0);
-    // Keep it on the floor, fading towards the edges and the far side.
-    g.globalCompositeOperation = 'destination-in';
-    var grad = g.createLinearGradient(0, 180, 0, 760);
-    grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(0.45, 'rgba(0,0,0,0.6)');
-    grad.addColorStop(0.8, 'rgba(0,0,0,1)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.4)');
-    g.fillStyle = grad;
-    g.beginPath();
-    MIST_FLOOR.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
-    g.closePath();
-    if (canBlur !== false && typeof g.filter === 'string') g.filter = 'blur(14px)';
-    g.fill();
-    g.filter = 'none';
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = past ? 0.4 : 0.5;
-    ctx.drawImage(mistLayer, 0, 0, W, H);
-    ctx.restore();
   }
 
   /* Petal sprites: petal-shaped crops of the real blossom texture from this plate's canopy, so falling
@@ -384,12 +336,12 @@ window.LM = window.LM || {};
     return p.ready && pond.matte && pond.idx ? p : null;
   }
 
-  function drawPond(ctx, t, plate, alpha, reduceMotion) {
+  function drawPond(ctx, t, plate, alpha, reduceMotion, amt) {
     var p = pondFor(plate);
     if (!p || alpha <= 0) return;
     var D = LM.pondData, W = D.box[2], H = D.box[3], ox = D.box[0], oy = D.box[1];
     var src = p.src, out = p.out.data, wt = pond.weight, mt = pond.matte, idx = pond.idx;
-    var m = reduceMotion ? 0.3 : 1, s = t / 1000;
+    var m = (reduceMotion ? 0.3 : 1) * (amt == null ? 1 : amt), s = t / 1000;
     var K = 2 * Math.PI / 9, OM = 2 * Math.PI / 2.6; // ring wavelength 9 px, one ring every 2.6 s
     for (var n = 0; n < idx.length; n++) {
       var i = idx[n], x = i % W, y = (i / W) | 0, px = ox + x, py = oy + y;
@@ -462,7 +414,8 @@ window.LM = window.LM || {};
 
   /* Scene light. Breathes slowly: thin cloud passing the moon (Present) or the evening light shifting
    * (Past) changes the grade by a few percent, and a very soft cloud shadow drifts across the garden. */
-  function drawLight(ctx, st, t, reduceMotion) {
+  function drawLight(ctx, st, t, reduceMotion, amt) {
+    if (amt === 0) return;
     var past = st.view.period === 'past';
     var W = level.view.imageSize[0], H = level.view.imageSize[1];
     var s = reduceMotion ? 0 : t / 1000;
@@ -471,6 +424,7 @@ window.LM = window.LM || {};
     var k = 0.85 + 0.3 * cloud;
     ctx.save();
     ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = Math.min(1, amt == null ? 1 : amt);
     var g = ctx.createRadialGradient(700, 200, 50, 640, 420, 700);
     g.addColorStop(0, past ? 'rgba(255,' + Math.round(180 + 20 * cloud) + ',120,' + (0.55 * k).toFixed(3) + ')'
                            : 'rgba(150,180,255,' + (0.6 * k).toFixed(3) + ')');
@@ -482,7 +436,7 @@ window.LM = window.LM || {};
       var ph = (s / 60) % 1, cx = -300 + ph * (W + 600), cy = 300 + 120 * ph;
       ctx.globalCompositeOperation = 'multiply';
       var cs = ctx.createRadialGradient(cx, cy, 20, cx, cy, 420);
-      var a = past ? 0.10 : 0.16;
+      var a = (past ? 0.10 : 0.16) * (amt == null ? 1 : amt);
       cs.addColorStop(0, 'rgba(70,80,120,' + a + ')');
       cs.addColorStop(1, 'rgba(70,80,120,0)');
       ctx.globalAlpha = 1;
@@ -494,8 +448,8 @@ window.LM = window.LM || {};
     ctx.restore();
   }
 
-  function drawPetals(ctx, t, windy, reduceMotion, sprites) {
-    var target = windy ? (reduceMotion ? 6 : 18) : (reduceMotion ? 2 : 5);
+  function drawPetals(ctx, t, windy, reduceMotion, sprites, amt) {
+    var target = Math.round((windy ? (reduceMotion ? 6 : 18) : (reduceMotion ? 2 : 5)) * (amt == null ? 1 : amt));
     // When the wind changes, existing petals finish their path and are replaced by the new kind.
     var current = leaves.filter(function (p) { return p.windy === windy; }).length;
     var first = leaves.length === 0; // first frame: scatter petals along their paths
@@ -549,7 +503,7 @@ window.LM = window.LM || {};
     var amp = reduceMotion ? 0.04 : (windy ? 0.5 : 0.13);
     var n = Math.sin(t / 210) * 0.45 + Math.sin(t / 83 + 1.3) * 0.25 + Math.sin(t / 29 + 0.4) * 0.15 +
             Math.sin(t / 1300 + 2.1) * Math.sin(t / 470) * 0.15;
-    var k = flame * (1 - amp * (0.5 + 0.5 * n));
+    var k = flame * (1 - amp * (0.5 + 0.5 * n)) * (fx.amount ? fx.amount('flame') : 1);
 
     if (canBlur === null) canBlur = typeof ctx.filter === 'string';
     var W = A.lanternWindows;
@@ -672,16 +626,17 @@ window.LM = window.LM || {};
     draw: function (ctx, t, st, fx) {
       // Scene layers before the lighting pass so they are graded like the plate.
       var k = Math.min(1, (t - swayFade) / SWAY_FADE);
+      var A = fx.amount || function () { return 1; };
+      var sw = A('sway'), pa = A('pond');
       par.off = parOffset(t, fx);
-      if (swayPrev && k < 1) drawParallax(ctx, swayPrev, 1 - k, t, st, fx.reduceMotion);
-      drawParallax(ctx, swayPlate, k, t, st, fx.reduceMotion);
-      if (swayPrev && k < 1) drawPond(ctx, t, swayPrev, 1 - k, fx.reduceMotion);
-      drawPond(ctx, t, swayPlate, k, fx.reduceMotion);
+      if (swayPrev && k < 1) drawParallax(ctx, swayPrev, 1 - k, t, st, fx.reduceMotion, sw);
+      drawParallax(ctx, swayPlate, k, t, st, fx.reduceMotion, sw);
+      if (swayPrev && k < 1) drawPond(ctx, t, swayPrev, 1 - k, fx.reduceMotion, pa);
+      drawPond(ctx, t, swayPlate, k, fx.reduceMotion, pa);
       drawTree(ctx, t, st, fx);
       var c = canopyFor(swayPlate);
-      drawPetals(ctx, t, st.view.airflow, fx.reduceMotion, c && c.sprites); // real texture: grade it too
-      drawLight(ctx, st, t, fx.reduceMotion);
-      drawMist(ctx, t, st, fx);
+      drawPetals(ctx, t, st.view.airflow, fx.reduceMotion, c && c.sprites, A('petals')); // real texture: grade it too
+      drawLight(ctx, st, t, fx.reduceMotion, A('light'));
       // The light box rides with the lantern's parallax shift.
       var ls = parAt(level.anchors.lanternFlame[0], level.anchors.lanternFlame[1]);
       ctx.save();

@@ -13,7 +13,11 @@ LM.debugPanel = function (renderer, level, getPeriod) {
                 ['tint', 'Tint (green / magenta)'], ['sepia', 'Sepia']]],
     ['Scene', [['moonlight', 'Moonlight (cool wash)'], ['glow', 'Lantern glow'],
                ['vignette', 'Vignette'], ['grain', 'Grain']]],
-    ['Objects', [['sharpness', 'Sharpness (soften / sharpen)']]]
+    ['Objects', [['sharpness', 'Sharpness (soften / sharpen)']]],
+    // Effects: -100 = off, 0 = as designed, 100 = double. A level may ignore keys it has no effect for.
+    ['Effects', [['parallax', 'Parallax'], ['tilt', 'Board tilt'],
+                 ['sway', 'Ferns, moss, streamers'], ['tree', 'Tree sway'], ['pond', 'Pond ripples'],
+                 ['petals', 'Falling petals'], ['light', 'Moving light & cloud'], ['flame', 'Lantern flame light']]]
   ];
   var KEY = 'lm.debugTune2.' + level.id;
   var periods = (level.periods || []).map(function (d) { return d.id; });

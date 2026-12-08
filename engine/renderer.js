@@ -79,7 +79,8 @@ LM.createRenderer = function (canvas, level, images) {
     var damp = Math.max(0.25, Math.min(1, 1 - (cam.zoom - 1) / 0.8));
     var tx = clamp1(idle[0] + inp[0] * 0.75) * damp, ty = clamp1(idle[1] + inp[1] * 0.75) * damp;
     look[0] += (tx - look[0]) * 0.05; look[1] += (ty - look[1]) * 0.05;
-    tilt.kx = TILT_X * look[0]; tilt.ky = TILT_Y * look[1];
+    var tf = Math.max(0, 1 + tv('tilt'));
+    tilt.kx = TILT_X * look[0] * tf; tilt.ky = TILT_Y * look[1] * tf;
   }
   function tiltFwd(x, y) { return [x + tilt.kx * (y - tiltYc), y + tilt.ky * (y - tiltYc)]; }
   function tiltInv(x, y) { var yy = tiltYc + (y - tiltYc) / (1 + tilt.ky); return [x - tilt.kx * (yy - tiltYc), yy]; }
@@ -101,7 +102,9 @@ LM.createRenderer = function (canvas, level, images) {
 
   // scale(): device pixels per image pixel (ctx.filter blur radii are in device pixels).
   var fx = { images: images, reduceMotion: reduceMotion, path: polyPath, scale: function () { return scale() * dpr; },
-    zoom: function () { return cam.zoom; }, look: function () { return look; } };
+    zoom: function () { return cam.zoom; }, look: function () { return look; },
+    // Effect strength from the look tune (debug panel / level.view.tune): -100 = off, 0 = as designed, 100 = double.
+    amount: function (k) { return Math.max(0, 1 + tv(k)); } };
 
   /* Tilt-shift (optional, level.view.tiltShift = { focusY, sharp, soft, blur } in image px): the scene above
    * and below a horizontal focus band is replaced by a blurred copy, like a miniature photographed with a

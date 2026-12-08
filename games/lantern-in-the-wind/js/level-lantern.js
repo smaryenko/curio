@@ -36,8 +36,7 @@ LM.levels['lantern-in-the-wind'] = {
     treeFillPresentOpen: 'assets/tree-present-open-fill.png?v=4',
     treeFillPresentClosed: 'assets/tree-present-closed-fill.png?v=4',
     treeFillPast: 'assets/tree-past-open-fill.png?v=4',
-    treeFillPastClosed: 'assets/tree-past-closed-fill.png?v=4',
-    mist: 'assets/mist.png?v=2' // tileable ground-mist texture (effects.js)
+    treeFillPastClosed: 'assets/tree-past-closed-fill.png?v=4'
   },
   transient: { lantern: 'out', intro: 'done' }, // resets on every time switch
 
@@ -64,8 +63,8 @@ LM.levels['lantern-in-the-wind'] = {
     maxZoom: 2.5,
     // Default look per period, tuned by the owner in the #debug panel (-100..100, 0 = unchanged).
     tune: {
-      past:    { brightness: 10, contrast: 10, shadows: 15, highlights: 15, fade: 5, saturation: 35, temperature: 35, tint: -1, sepia: -30, sharpness: 30 },
-      present: { brightness: 20, contrast: 5, highlights: 15, fade: 5, saturation: 25, temperature: 40, tint: 3, sepia: -50, moonlight: -10, sharpness: 50 }
+      past:    { brightness: 10, contrast: 10, shadows: 15, highlights: 15, fade: 5, saturation: 35, temperature: 35, tint: -1, sepia: -30, sharpness: 30, flame: -25, pond: 70 },
+      present: { brightness: 20, contrast: 5, highlights: 15, fade: 5, saturation: 25, temperature: 40, tint: 3, sepia: -50, moonlight: -10, sharpness: 50, flame: -25, pond: 70 }
     },
     // No depth-of-field blur (owner's choice). The engine still supports `tiltShift` / `focus` if wanted later.
     // Cool moonlit shadows; a warm pool around the lantern only while it burns.
