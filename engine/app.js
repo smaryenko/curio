@@ -47,7 +47,7 @@
 
   function clueToasts(fresh) {
     fresh.forEach(function (c) {
-      toast({ kind: 'clue', title: T('New clue'), text: T(level.clues[c].title), onClick: openJournal, key: 'clue-' + c });
+      toast({ kind: 'clue', title: T('newClue'), text: T(level.clues[c].title), onClick: openJournal, key: 'clue-' + c });
     });
   }
 
@@ -103,24 +103,24 @@
     // Journal badge
     var n = puzzle.state().clues.length, badge = $('clue-count');
     badge.textContent = n; badge.hidden = n === 0;
-    $('btn-journal').setAttribute('aria-label', T(n === 1 ? 'Journal, {n} clue' : 'Journal, {n} clues', { n: n }));
+    $('btn-journal').setAttribute('aria-label', T(n === 1 ? 'journalCountOne' : 'journalCountMany', { n: n }));
 
     // Explain: always visible; answer controls stay behind the unlock check.
     var unlocked = puzzle.isUnlocked(), solved = puzzle.state().solved, prog = puzzle.progress();
     var b = $('btn-explain');
     b.classList.toggle('ready', unlocked && !solved);
     b.classList.toggle('solved', solved);
-    $('explain-label').textContent = T(solved ? 'Solved' : 'Explain');
+    $('explain-label').textContent = T(solved ? 'solved' : 'explain');
     var C = 2 * Math.PI * 9;
     var ring = $('explain-ring');
     ring.style.strokeDasharray = C;
     ring.style.strokeDashoffset = C * (1 - prog.done / prog.total);
-    b.setAttribute('aria-label', solved ? T('Mystery solved') : unlocked ? T('Explain the mystery')
-      : T('Explain the mystery, locked. {a} of {b} key discoveries made', { a: prog.done, b: prog.total }));
+    b.setAttribute('aria-label', solved ? T('mysterySolvedLabel') : unlocked ? T('explainMystery')
+      : T('explainLocked', { a: prog.done, b: prog.total }));
     if (unlocked && unlockedShown === false && !solved) {
       b.classList.add('attn');
       setTimeout(function () {
-        toast({ kind: 'success', title: T('Ready'), text: T('You have seen enough to explain the mystery.'), onClick: openAnswer, ms: 6000 });
+        toast({ kind: 'success', title: T('ready'), text: T('seenEnough'), onClick: openAnswer, ms: 6000 });
       }, 1600);
     }
     unlockedShown = unlocked;
@@ -137,8 +137,10 @@
   // An object may also define seenVariant(view, hasClue) to add its own condition.
   function contentSignature(id) {
     var c = world.inspectAtRest(id) || {};
-    var src = (c.title || '') + '|' + (c.body || '') + '|' +
-      (c.doc ? JSON.stringify(c.doc) : '') + '|' +
+    // English source text, so the signature (and saved 'seen' state) does not depend on the language.
+    var E = LM.i18n.en;
+    var src = (E(c.title) || '') + '|' + (E(c.body) || '') + '|' +
+      (c.doc ? JSON.stringify(E(c.doc)) : '') + '|' +
       (c.actions || []).map(function (a) { return a.id + (a.closeup ? '>' + a.closeup : ''); }).join(',') + '|' +
       (c.clues || []).join(',');
     var h = 5381; // djb2: short stable key for localStorage
@@ -179,7 +181,7 @@
         if (cur.body) body.appendChild(el('p', null, T(cur.body)));
         fresh.forEach(function (c) {
           var p = el('div', { class: 'pill', html: ui.icon('book') });
-          p.appendChild(document.createTextNode(T('Added to journal · {t}', { t: T(level.clues[c].title) })));
+          p.appendChild(document.createTextNode(T('addedToJournal', { t: T(level.clues[c].title) })));
           body.appendChild(p);
         });
         renderActions(body, cur.actions);
@@ -194,7 +196,7 @@
     var c = level.closeups && level.closeups[id];
     if (!c) return;
     sheets.open({
-      eyebrow: T('Close-up'), title: T(c.title),
+      eyebrow: T('closeUp'), title: T(c.title),
       render: function (body) {
         if (c.image) body.appendChild(el('img', { class: 'closeup-img', src: c.image, alt: T(c.alt || '') }));
         var info = c.content(world.state());
@@ -236,20 +238,20 @@
       root.classList.toggle('flipped', v);
       front.setAttribute('aria-hidden', v ? 'true' : 'false'); front.tabIndex = v ? -1 : 0;
       back.setAttribute('aria-hidden', v ? 'false' : 'true'); back.tabIndex = v ? 0 : -1;
-      if (info) { info.setAttribute('aria-expanded', v ? 'true' : 'false'); info.setAttribute('aria-label', T(v ? 'Hide details: {t}' : 'Show details: {t}', { t: o.title })); }
+      if (info) { info.setAttribute('aria-expanded', v ? 'true' : 'false'); info.setAttribute('aria-label', T(v ? 'hideDetails' : 'showDetails', { t: o.title })); }
     }
     if (o.text) {
       info = el('button', { type: 'button', class: 'card-info', html: '<span aria-hidden="true">i</span>' });
       info.addEventListener('click', function (e) { e.stopPropagation(); setFlip(!flipped); (flipped ? back : front).focus({ preventScroll: true }); });
       root.appendChild(info);
     }
-    back.setAttribute('aria-label', o.title + '. ' + (o.text || '') + ' ' + T('Tap to turn back.'));
+    back.setAttribute('aria-label', o.title + '. ' + (o.text || '') + ' ' + T('tapToTurnBack'));
     back.addEventListener('click', function () { setFlip(false); });
     if (o.onPick) {
       front.setAttribute('aria-pressed', 'false');
       front.addEventListener('click', function () { o.onPick(root, front); });
     } else if (o.text) {
-      front.setAttribute('aria-label', o.title + (o.summary ? '. ' + o.summary : '') + '. ' + T('Tap for details.'));
+      front.setAttribute('aria-label', o.title + (o.summary ? '. ' + o.summary : '') + '. ' + T('tapForDetails'));
       front.addEventListener('click', function () { setFlip(true); });
     }
     setFlip(flipped);
@@ -277,7 +279,7 @@
     root.classList.toggle('selected', on);
     root.querySelector('.card-front').setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-  function tagFor(c) { return T(c.modality === 'text' ? 'document' : c.modality); }
+  function tagFor(c) { return T('modality-' + c.modality); }
   // Card fields for a clue, translated for display.
   function clueCard(id, extra) {
     var c = level.clues[id];
@@ -288,10 +290,10 @@
   var journalFlips = {};
   function openJournal() {
     sheets.open({
-      eyebrow: T('Journal'), title: T(level.prompt), wide: true,
+      eyebrow: T('journal'), title: T(level.prompt), wide: true,
       render: function (body) {
         var ids = puzzle.state().clues, all = Object.keys(level.clues);
-        if (!ids.length) body.appendChild(el('p', { class: 'muted' }, T('Nothing noted yet. Tap things in the scene to look closer.')));
+        if (!ids.length) body.appendChild(el('p', { class: 'muted' }, T('journalEmpty')));
         var grid = el('div', { class: 'cards', role: 'list' });
         ids.forEach(function (id) {
           var cell = el('div', { role: 'listitem' });
@@ -301,22 +303,22 @@
         // Face-down placeholders for clues not found yet.
         var left = all.length - ids.length;
         for (var i = 0; i < left; i++) {
-          var ph = el('div', { class: 'card placeholder', role: 'listitem', 'aria-label': T('Undiscovered clue') });
+          var ph = el('div', { class: 'card placeholder', role: 'listitem', 'aria-label': T('undiscoveredClue') });
           if (level.cardBack) ph.appendChild(el('img', { src: level.cardBack, alt: '', loading: 'lazy' }));
           grid.appendChild(ph);
         }
         body.appendChild(grid);
-        body.appendChild(el('p', { class: 'muted small' }, T('{a} of {b} clues found. These are observations. What they mean is up to you.', { a: ids.length, b: all.length })));
+        body.appendChild(el('p', { class: 'muted small' }, T('journalFound', { a: ids.length, b: all.length })));
       }
     });
   }
 
   function openHints(onTop) {
     sheets[onTop === true ? 'push' : 'open']({
-      eyebrow: T('Hints'), title: T('Need a nudge?'), solid: true,
+      eyebrow: T('hints'), title: T('needNudge'), solid: true,
       render: function (body) {
         var hs = puzzle.hints();
-        if (!hs.length) body.appendChild(el('p', { class: 'muted' }, T('Hints are optional and free. Each one is a little more direct.')));
+        if (!hs.length) body.appendChild(el('p', { class: 'muted' }, T('hintsIntro')));
         hs.forEach(function (h, i) {
           var d = el('div', { class: 'hint' });
           d.appendChild(el('span', { class: 'n' }, String(i + 1)));
@@ -325,8 +327,8 @@
         });
         var row = el('div', { class: 'actions' });
         if (puzzle.hasMoreHints()) {
-          row.appendChild(btn(T(hs.length ? 'A stronger hint' : 'Show a hint'), 'primary block', function () { puzzle.nextHint(); save(); sheets.refresh(); }));
-        } else body.appendChild(el('p', { class: 'muted small' }, T('That is every hint.')));
+          row.appendChild(btn(T(hs.length ? 'strongerHint' : 'showHint'), 'primary block', function () { puzzle.nextHint(); save(); sheets.refresh(); }));
+        } else body.appendChild(el('p', { class: 'muted small' }, T('allHints')));
         body.appendChild(row);
       }
     });
@@ -335,16 +337,16 @@
   function openLocked() {
     var prog = puzzle.progress();
     sheets.open({
-      eyebrow: T('Explain'), title: T('Not yet'),
+      eyebrow: T('explain'), title: T('notYet'),
       render: function (body) {
         var bar = el('div', { class: 'progress' }), fill = el('i');
         fill.style.width = (100 * prog.done / prog.total) + '%';
         bar.appendChild(fill); body.appendChild(bar);
-        body.appendChild(el('p', { class: 'muted small' }, T('{a} of {b} key discoveries', { a: prog.done, b: prog.total })));
-        body.appendChild(el('p', null, T('Keep exploring. Try changing something in another time, then check what happened.')));
+        body.appendChild(el('p', { class: 'muted small' }, T('keyDiscoveries', { a: prog.done, b: prog.total })));
+        body.appendChild(el('p', null, T('keepExploring')));
         var row = el('div', { class: 'actions' });
-        row.appendChild(btn(T('Journal'), '', openJournal));
-        row.appendChild(btn(T('Get a hint'), '', openHints));
+        row.appendChild(btn(T('journal'), '', openJournal));
+        row.appendChild(btn(T('getHint'), '', openHints));
         body.appendChild(row);
       }
     });
@@ -359,20 +361,20 @@
 
   function openAnswer() {
     if (!puzzle.isUnlocked()) return openLocked();
-    if (puzzle.state().solved) return sheets.open({ eyebrow: T('Solved'), title: T(level.title), render: renderSolved });
+    if (puzzle.state().solved) return sheets.open({ eyebrow: T('solved'), title: T(level.title), render: renderSolved });
     var R = level.resolution, result = null, cause = null, evidence = [];
     // Fresh random order each time the panel opens (kept stable while it stays open).
     var causeOrder = shuffle(R.causes.slice());
     var clueOrder = shuffle(puzzle.state().clues.slice());
     var flips = {}, shake = false, celebrating = false;
     sheets.open({
-      eyebrow: T('Explain the mystery'), title: T(R.question), wide: true,
+      eyebrow: T('explainMystery'), title: T(R.question), wide: true,
       render: function (body) {
         if (result && result.correct && !celebrating) return renderSolved(body);
         var form = el('form', { class: celebrating ? 'answer correct' : 'answer' });
 
         // Causes: single choice.
-        var fs1 = el('fieldset'); fs1.appendChild(el('legend', null, T('Cause')));
+        var fs1 = el('fieldset'); fs1.appendChild(el('legend', null, T('cause')));
         var g1 = el('div', { class: 'cards' });
         causeOrder.forEach(function (c) {
           var k = 'cause:' + c.id;
@@ -390,7 +392,7 @@
 
         // Evidence: up to maxEvidence.
         var fs2 = el('fieldset');
-        fs2.appendChild(el('legend', null, T('Supporting clues · up to {n}', { n: R.maxEvidence })));
+        fs2.appendChild(el('legend', null, T('supportingClues', { n: R.maxEvidence })));
         var g2 = el('div', { class: 'cards' });
         clueOrder.forEach(function (id) {
           var cd = card(clueCard(id, { flipped: flips,
@@ -399,7 +401,7 @@
               var i = evidence.indexOf(id);
               if (i >= 0) evidence.splice(i, 1);
               else {
-                if (evidence.length >= R.maxEvidence) { toast({ text: T('Pick up to {n} clues.', { n: R.maxEvidence }), key: 'form' }); return; }
+                if (evidence.length >= R.maxEvidence) { toast({ text: T('pickUpTo', { n: R.maxEvidence }), key: 'form' }); return; }
                 evidence.push(id);
               }
               setPicked(root, i < 0);
@@ -418,17 +420,17 @@
 
         // Pinned footer: feedback sits above the buttons so it is always visible.
         var foot = el('div', { class: 'answer-foot' });
-        if (result && !result.correct) foot.appendChild(el('div', { class: 'feedback', role: 'alert' }, T('Not quite. {fb}', { fb: T(result.feedback) })));
-        if (celebrating) foot.appendChild(el('div', { class: 'feedback good', role: 'status' }, T('That explains it.')));
+        if (result && !result.correct) foot.appendChild(el('div', { class: 'feedback', role: 'alert' }, T('notQuite', { fb: T(result.feedback) })));
+        if (celebrating) foot.appendChild(el('div', { class: 'feedback good', role: 'status' }, T('thatExplains')));
         var row = el('div', { class: 'actions' });
-        if (!celebrating) row.appendChild(el('button', { type: 'submit', class: 'btn primary' }, T('Submit explanation')));
-        if (result && result.offerHint && !celebrating) row.appendChild(btn(T('Get a hint'), '', function () { openHints(true); }));
+        if (!celebrating) row.appendChild(el('button', { type: 'submit', class: 'btn primary' }, T('submitExplanation')));
+        if (result && result.offerHint && !celebrating) row.appendChild(btn(T('getHint'), '', function () { openHints(true); }));
         foot.appendChild(row);
         form.appendChild(foot);
         form.addEventListener('submit', function (e) {
           e.preventDefault();
-          if (!cause) { toast({ text: T('Choose a cause first.'), key: 'form' }); return; }
-          if (!evidence.length) { toast({ text: T('Choose at least one supporting clue.'), key: 'form' }); return; }
+          if (!cause) { toast({ text: T('chooseCause'), key: 'form' }); return; }
+          if (!evidence.length) { toast({ text: T('chooseEvidence'), key: 'form' }); return; }
           result = puzzle.validate(cause, evidence);
           if (result.correct) {
             // Show the chosen cards turning green for a moment before the solved view.
@@ -444,21 +446,21 @@
   }
 
   function renderSolved(body) {
-    body.appendChild(el('div', { class: 'feedback good' }, T('Mystery solved.')));
+    body.appendChild(el('div', { class: 'feedback good' }, T('mysterySolved')));
     body.appendChild(el('p', null, T(level.resolution.explanation)));
     if (level.resolution.epilogue) body.appendChild(el('p', { class: 'muted' }, T(level.resolution.epilogue)));
     var row = el('div', { class: 'actions' });
-    row.appendChild(btn(T('Back to the scene'), 'primary', function () { sheets.close(); }));
-    row.appendChild(btn(T('Play again'), '', function () { sheets.dismiss(); resetGame(); }));
+    row.appendChild(btn(T('backToScene'), 'primary', function () { sheets.close(); }));
+    row.appendChild(btn(T('playAgain'), '', function () { sheets.dismiss(); resetGame(); }));
     body.appendChild(row);
   }
 
   function openMenu() {
     sheets.open({
-      eyebrow: T('Menu'), title: T(level.title),
+      eyebrow: T('menu'), title: T(level.title),
       render: function (body) {
-        body.appendChild(el('p', { class: 'muted' }, T('Tap objects to inspect them. Switch time at the bottom. Pinch or scroll to zoom, drag to pan.')));
-        if (puzzle.state().solved) body.appendChild(el('div', { class: 'feedback good' }, T('Solved. {x}', { x: T(level.resolution.explanation) })));
+        body.appendChild(el('p', { class: 'muted' }, T('menuHelp')));
+        if (puzzle.state().solved) body.appendChild(el('div', { class: 'feedback good' }, T('solvedWith', { x: T(level.resolution.explanation) })));
         // Options (shared by all games).
         var opt = el('label', { class: 'option' });
         var cb = el('input', { type: 'checkbox', role: 'switch' });
@@ -468,17 +470,17 @@
           LM.store.save(PREFS_KEY, prefs);
           renderer.setShowOutlines(prefs.showOutlines);
         });
-        opt.appendChild(el('span', null, T('Show object outlines')));
+        opt.appendChild(el('span', null, T('showOutlines')));
         opt.appendChild(cb);
         body.appendChild(opt);
         // Language: switching reloads the page; progress is kept (it is stored by ID, not by text).
         var lr = el('div', { class: 'option' });
-        lr.appendChild(el('span', { id: 'lang-label' }, T('Language')));
+        lr.appendChild(el('span', { id: 'lang-label' }, T('language')));
         lr.appendChild(langSwitch('lang-label'));
         body.appendChild(lr);
         var row = el('div', { class: 'actions' });
-        row.appendChild(btn(T('Reset level'), 'danger block', function () {
-          if (window.confirm(T('Reset the level? Clues and changes across time will be cleared.'))) { sheets.dismiss(); resetGame(); }
+        row.appendChild(btn(T('resetLevel'), 'danger block', function () {
+          if (window.confirm(T('resetConfirm'))) { sheets.dismiss(); resetGame(); }
         }));
         body.appendChild(row);
       }
@@ -604,6 +606,6 @@
     renderer.setView(world.view(), true);
     syncAll();
     if (!resumed) intro();
-    else toast({ text: T('Welcome back. Your journal and changes across time are kept.'), key: 'welcome' });
+    else toast({ text: T('welcomeBack'), key: 'welcome' });
   });
 })();

@@ -108,7 +108,7 @@ window.LM = window.LM || {};
         var res;
         if (causeId !== R.correctCause) {
           var c = R.causes.filter(function (x) { return x.id === causeId; })[0];
-          res = { correct: false, feedback: c && c.feedback ? c.feedback : 'That does not fit what you found.' };
+          res = { correct: false, feedback: c && c.feedback ? c.feedback : 'wrongCause' };
         } else {
           var ok = R.acceptableEvidenceSets.some(function (set) {
             return set.every(function (e) { return has(evidence, e); });

@@ -12,7 +12,8 @@ LM.debugPanel = function (renderer, level, getPeriod) {
     ['Colour', [['saturation', 'Saturation'], ['hue', 'Hue'], ['temperature', 'Temperature'],
                 ['tint', 'Tint (green / magenta)'], ['sepia', 'Sepia']]],
     ['Scene', [['moonlight', 'Moonlight (cool wash)'], ['glow', 'Lantern glow'],
-               ['vignette', 'Vignette'], ['grain', 'Grain']]]
+               ['vignette', 'Vignette'], ['grain', 'Grain']]],
+    ['Objects', [['sharpness', 'Sharpness (soften / sharpen)']]]
   ];
   var KEY = 'lm.debugTune2.' + level.id;
   var periods = (level.periods || []).map(function (d) { return d.id; });
@@ -45,7 +46,7 @@ LM.debugPanel = function (renderer, level, getPeriod) {
     period = getPeriod();
     tune = all[period] || (all[period] = {});
     var def = (level.periods || []).filter(function (d) { return d.id === period; })[0];
-    if (which) which.textContent = 'Editing: ' + (def ? def.label : period);
+    if (which) which.textContent = 'Editing: ' + (def ? LM.t(def.label) : period);
     Object.keys(inputs).forEach(function (k) {
       var v = tune[k] || 0;
       inputs[k].range.value = v;

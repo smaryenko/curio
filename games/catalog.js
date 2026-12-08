@@ -1,16 +1,14 @@
-/* List of playable mysteries. Add one entry per folder in games/. */
+/* List of playable mysteries for the home page. Add one entry per folder in games/.
+ * Card text is written with every language side by side ({ en, uk }), like level text. */
 window.LM = window.LM || {};
 LM.catalog = [
   {
     id: 'lantern-in-the-wind',
-    title: "The Caretaker's Lantern",
-    prompt: 'Why does the shrine lantern keep going out?',
+    title: { en: "The Caretaker's Lantern", uk: 'Ліхтар доглядача' },
+    prompt: { en: 'Why does the shrine lantern keep going out?', uk: 'Чому ліхтар біля святилища постійно гасне?' },
     path: 'games/lantern-in-the-wind/index.html',
     thumbnail: 'games/lantern-in-the-wind/assets/thumbnail.jpg',
-    length: '5–10 min',
-    difficulty: 1, // out of 3
-    // Translated card text for the home page (the level's own strings live in its .uk.js file).
-    i18n: { uk: { title: 'Ліхтар доглядача',
-      prompt: 'Чому ліхтар біля святилища постійно гасне?', length: '5–10 хв' } }
+    length: { en: '5–10 min', uk: '5–10 хв' },
+    difficulty: 1 // out of 3
   }
 ];

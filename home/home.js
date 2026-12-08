@@ -2,15 +2,15 @@
 (function () {
   var T = LM.t, lang = LM.i18n.lang();
 
-  // Static page text marked with data-i18n.
+  // Static page text: data-i18n names the entry in home/strings.js.
   Array.prototype.forEach.call(document.querySelectorAll('[data-i18n]'), function (n) {
-    n.textContent = T(n.textContent.trim());
+    n.textContent = T(n.getAttribute('data-i18n'));
   });
-  document.title = T('Curio · Little Mysteries');
+  document.title = T('pageTitle');
 
   // EN / UA switch (top left).
   var sw = document.getElementById('lang-switch');
-  sw.setAttribute('aria-label', T('Language'));
+  sw.setAttribute('aria-label', T('language'));
   LM.i18n.langs.forEach(function (l) {
     var b = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'radio'); b.lang = l.id;
@@ -23,23 +23,22 @@
 
   var list = document.getElementById('games');
   LM.catalog.forEach(function (g) {
-    var loc = (g.i18n && g.i18n[lang]) || {};
     var li = document.createElement('li');
     var a = document.createElement('a'); a.className = 'card'; a.href = g.path;
     var th = document.createElement('div'); th.className = 'thumb';
     var img = document.createElement('img'); img.src = g.thumbnail; img.alt = ''; img.loading = 'lazy';
-    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = loc.length || g.length;
+    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = T(g.length);
     th.appendChild(img);
     var body = document.createElement('div'); body.className = 'body';
-    var h = document.createElement('h3'); h.textContent = loc.title || g.title;
-    var p = document.createElement('p'); p.textContent = loc.prompt || g.prompt;
-    var play = document.createElement('span'); play.className = 'play'; play.textContent = T('Play →');
+    var h = document.createElement('h3'); h.textContent = T(g.title);
+    var p = document.createElement('p'); p.textContent = T(g.prompt);
+    var play = document.createElement('span'); play.className = 'play'; play.textContent = T('play');
     // Play and the play time share the bottom row: Play left, time in the bottom-right corner.
     var foot = document.createElement('div'); foot.className = 'card-foot';
     // Difficulty: filled (gold) stars out of 3, the rest white.
     var d = g.difficulty || 1, stars = document.createElement('span');
     stars.className = 'stars-rating'; stars.setAttribute('role', 'img');
-    stars.setAttribute('aria-label', T('Difficulty {d} of 3', { d: d }));
+    stars.setAttribute('aria-label', T('difficulty', { d: d }));
     for (var k = 0; k < 3; k++) {
       var st = document.createElement('span'); st.className = k < d ? 'on' : ''; st.textContent = '★';
       st.setAttribute('aria-hidden', 'true'); stars.appendChild(st);

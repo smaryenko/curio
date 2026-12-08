@@ -237,6 +237,84 @@ LM.createRenderer = function (canvas, level, images) {
     return true;
   }
 
+  /* Object sharpness (tune key 'sharpness', -100..100): sharpens (or, below 0, softens) only the objects
+   * interactive here, inside their focusShape/shape with a feathered edge.
+   * Sharpen = unsharp mask, O + k(O - B) with B a blurred copy, built from blur + compositing only
+   * (no SVG filters, no pixel reads, so it works on file://). Canvas has no signed subtract, so:
+   *   P = max(O,B) - B  (difference of lighten(O,B) and B: always >= 0)   -> added with 'lighter'
+   *   N = max(O,B) - O                                                    -> subtracted as invert, add, invert
+   * Needs ctx.filter blur; where unsupported it does nothing. Full resolution, only while non-zero. */
+  var shA = null, shB = null, shT = null;
+  function layerLike(c) {
+    if (!c) c = document.createElement('canvas');
+    if (c.width !== canvas.width || c.height !== canvas.height) { c.width = canvas.width; c.height = canvas.height; }
+    var g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.filter = 'none';
+    return c;
+  }
+  function paint(c, src, op, alpha) {
+    var g = c.getContext('2d');
+    g.globalCompositeOperation = op; g.globalAlpha = alpha == null ? 1 : alpha;
+    if (src === '#fff') { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); }
+    else g.drawImage(src, 0, 0);
+    g.globalAlpha = 1;
+  }
+  function objectSharpness(st) {
+    var v = tv('sharpness');
+    var objs = st.objects || [];
+    if (!v || !objs.length) return;
+    shA = layerLike(shA);
+    var g = shA.getContext('2d');
+    if (typeof g.filter !== 'string') return;
+    var u = scale() * dpr; // device px per image px
+    if (v < 0) {
+      g.globalCompositeOperation = 'copy';
+      g.filter = 'blur(' + (-v * 1.5 * u).toFixed(2) + 'px)';
+      g.drawImage(canvas, 0, 0);
+      g.filter = 'none';
+    } else {
+      shB = layerLike(shB); shT = layerLike(shT);
+      var gb = shB.getContext('2d');
+      gb.globalCompositeOperation = 'copy';
+      gb.filter = 'blur(' + Math.max(0.8, 1.2 * u).toFixed(2) + 'px)';
+      gb.drawImage(canvas, 0, 0);
+      gb.filter = 'none';
+      var k = v * 2.5; // 100 -> strong
+      // P = max(O,B) - B
+      paint(shT, canvas, 'copy'); paint(shT, shB, 'lighten'); paint(shT, shB, 'difference');
+      // A = O + kP (k > 1 is applied in whole passes plus a remainder)
+      paint(shA, canvas, 'copy');
+      for (var r = k; r > 0; r -= 1) paint(shA, shT, 'lighter', Math.min(1, r));
+      // N = max(O,B) - O
+      paint(shT, canvas, 'copy'); paint(shT, shB, 'lighten'); paint(shT, canvas, 'difference');
+      // A = A - kN  ==  invert(invert(A) + kN)
+      paint(shA, '#fff', 'difference');
+      for (r = k; r > 0; r -= 1) paint(shA, shT, 'lighter', Math.min(1, r));
+      paint(shA, '#fff', 'difference');
+    }
+    // Keep only the objects, feathered so the change blends into the scene around them.
+    g.globalCompositeOperation = 'destination-in';
+    g.filter = 'blur(' + (4 * u).toFixed(2) + 'px)';
+    g.fillStyle = '#000';
+    g.beginPath(); // one path: each destination-in fill would clear everything outside it
+    objs.forEach(function (o) {
+      var pts = o.focusShape || o.shape;
+      if (!pts) return;
+      pts.forEach(function (p, i) {
+        var q = toScreen(p[0], p[1]), x = q[0] * dpr, y = q[1] * dpr;
+        if (i) g.lineTo(x, y); else g.moveTo(x, y);
+      });
+      g.closePath();
+    });
+    g.fill('nonzero');
+    g.filter = 'none';
+    g.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(shA, 0, 0);
+    ctx.restore();
+  }
+
   /* Grade (optional, level.view.grade = { warm: { at:[x,y], r, color, strength }, cool: { color, strength } }):
    * a warm pool of light graded onto the plate (soft-light) and a cool wash over the shadows (multiply).
    * May be a function(state) returning that object. Drawn in image space so it moves with the scene,
@@ -475,6 +553,7 @@ LM.createRenderer = function (canvas, level, images) {
     if (effects.draw) effects.draw(ctx, t, st, fx);
     grade(st);
     featherEdges();
+    objectSharpness(st);
     // Depth of field after the edge feather (blurs it a little more), before the UI markers (stay sharp).
     if (!focusBlur(st)) tiltShift();
     overlays();

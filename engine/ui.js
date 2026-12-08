@@ -40,36 +40,36 @@ window.LM = window.LM || {};
     var t = LM.t || function (x) { return x; };
     var b = document.body;
     b.insertAdjacentHTML('afterbegin',
-      '<main class="stage"><canvas id="scene" tabindex="-1" aria-label="' + t('Diorama scene. Tap objects to inspect them. Pinch or scroll to zoom, drag to pan.') + '"></canvas></main>' +
+      '<main class="stage"><canvas id="scene" tabindex="-1" aria-label="' + t('sceneLabel') + '"></canvas></main>' +
       '<header class="topbar">' +
-        '<a class="icon-btn glass" id="btn-home" aria-label="' + t('All mysteries') + '">' + icon('home') + '</a>' +
+        '<a class="icon-btn glass" id="btn-home" aria-label="' + t('allMysteries') + '">' + icon('home') + '</a>' +
         '<div class="question glass"><div class="eyebrow" id="level-title"></div><div class="q" id="prompt"></div></div>' +
-        '<button class="icon-btn glass" id="btn-menu" aria-label="' + t('Menu') + '">' + icon('menu') + '</button>' +
+        '<button class="icon-btn glass" id="btn-menu" aria-label="' + t('menu') + '">' + icon('menu') + '</button>' +
       '</header>' +
       '<div class="zoom glass">' +
-        '<button class="icon-btn" id="zoom-in" aria-label="' + t('Zoom in') + '">' + icon('plus') + '</button>' +
-        '<button class="icon-btn" id="zoom-out" aria-label="' + t('Zoom out') + '">' + icon('minus') + '</button>' +
+        '<button class="icon-btn" id="zoom-in" aria-label="' + t('zoomIn') + '">' + icon('plus') + '</button>' +
+        '<button class="icon-btn" id="zoom-out" aria-label="' + t('zoomOut') + '">' + icon('minus') + '</button>' +
       '</div>' +
-      '<nav class="object-list glass" id="object-list" aria-label="' + t('Objects in the scene') + '"></nav>' +
-      '<footer class="dock glass" role="toolbar" aria-label="' + t('Game controls') + '">' +
-        '<div class="time" id="time" role="radiogroup" aria-label="' + t('Time period') + '" data-on="b">' +
+      '<nav class="object-list glass" id="object-list" aria-label="' + t('objectsInScene') + '"></nav>' +
+      '<footer class="dock glass" role="toolbar" aria-label="' + t('gameControls') + '">' +
+        '<div class="time" id="time" role="radiogroup" aria-label="' + t('timePeriod') + '" data-on="b">' +
           '<span class="thumb" aria-hidden="true"></span>' +
           '<button role="radio" id="time-a">' + icon('past') + '<span id="time-a-label"></span></button>' +
           '<button role="radio" id="time-b">' + icon('now') + '<span id="time-b-label"></span></button>' +
         '</div>' +
         '<span class="sep" aria-hidden="true"></span>' +
-        '<button class="icon-btn" id="btn-journal" aria-label="' + t('Journal') + '">' + icon('book') + '<span class="badge" id="clue-count" hidden>0</span></button>' +
-        '<button class="icon-btn" id="btn-hint" aria-label="' + t('Hints') + '">' + icon('bulb') + '</button>' +
+        '<button class="icon-btn" id="btn-journal" aria-label="' + t('journal') + '">' + icon('book') + '<span class="badge" id="clue-count" hidden>0</span></button>' +
+        '<button class="icon-btn" id="btn-hint" aria-label="' + t('hints') + '">' + icon('bulb') + '</button>' +
         '<button class="explain" id="btn-explain">' +
           '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="9"/><circle class="fill" id="explain-ring" cx="12" cy="12" r="9"/></svg>' +
-          '<span id="explain-label">' + t('Explain') + '</span>' +
+          '<span id="explain-label">' + t('explain') + '</span>' +
         '</button>' +
       '</footer>' +
       '<div class="scrim" id="scrim" hidden></div>' +
       '<section class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>' +
         '<div class="grab" aria-hidden="true"></div>' +
         '<div class="sheet-head"><div class="titles"><div class="eyebrow" id="sheet-eyebrow"></div><h2 id="sheet-title"></h2></div>' +
-        '<button class="icon-btn" id="sheet-close" aria-label="' + t('Close') + '">' + icon('close') + '</button></div>' +
+        '<button class="icon-btn" id="sheet-close" aria-label="' + t('close') + '">' + icon('close') + '</button></div>' +
         '<div class="sheet-body" id="sheet-body"></div>' +
       '</section>' +
       '<div class="toasts" id="toasts" role="status" aria-live="polite"></div>');
@@ -170,7 +170,7 @@ window.LM = window.LM || {};
         if (opts.eyebrow) titles.appendChild(el('div', { class: 'eyebrow' }, opts.eyebrow));
         titles.appendChild(el('h2', null, opts.title || ''));
         head.appendChild(titles);
-        head.appendChild(el('button', { type: 'button', class: 'icon-btn', 'aria-label': LM.t ? LM.t('Close') : 'Close', html: icon('close'), on: function () { api.close(); } }));
+        head.appendChild(el('button', { type: 'button', class: 'icon-btn', 'aria-label': LM.t('close'), html: icon('close'), on: function () { api.close(); } }));
         var lbody = el('div', { class: 'sheet-body' });
         panel.appendChild(head); panel.appendChild(lbody); root.appendChild(panel);
         // Tapping the dimmed area around the layer closes only the layer.
