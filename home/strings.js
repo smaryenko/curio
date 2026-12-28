@@ -16,6 +16,7 @@ LM.i18n.strings({
   duration: { en: '{a}–{b} min', uk: '{a}–{b} хв' },
   feedback: { en: 'Found a mistake or have an idea for a mystery? Let me know.',
     uk: 'Помітили помилку чи маєте ідею для нової таємниці? Напишіть мені.' },
+  writeToMe: { en: 'Write to me', uk: 'Напишіть мені' },
   website: { en: 'My personal website', uk: 'Мій сайт' },
   difficulty: { en: 'Difficulty {d} of 3', uk: 'Складність {d} з 3' }
 });

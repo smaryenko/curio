@@ -30,7 +30,7 @@
 .bench { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:12px }
 .bench .btn { flex:1 1 auto; min-height:44px; padding:8px 11px }
 .bench [hidden] { display:none }
-.bench input,.bench audio,.work-note { width:100% }
+.bench input,.work-note { width:100% }
 .bench input { height:42px; accent-color:#f5bd75 }
 .bench .traced,.contact.traced,.bench [aria-pressed=true] { color:#bdfbca; background:#154238; border-color:#83dfae }
 .finding { min-height:1.55em; color:#ffe1ab }

@@ -67,7 +67,7 @@
     const local=x%37-8, count=level.pulses[Math.floor(x/37)] || 0;
     return local>=0 && local<count*6 ? Math.sin(local*Math.PI/3) : 0;
   });
-  // Stable speaker indices preserve existing saved reels and audio associations.
+  // Stable speaker indices preserve existing saved reels.
   level.trackNumbers=[3,4,2,1]; // Bell, Cole, Shaw, Hart
   level.inSync=f=>level.pulses.every((n,k)=>level.trackNumbers[f.order[k]]===n);
   level.output=f=>({pulse:f.tx&&f.rx, voice:f.tx&&f.tape&&f.amp, strong:f.tx&&f.amp});
