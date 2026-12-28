@@ -8,7 +8,35 @@
   });
   document.title = T('pageTitle');
 
-  // EN / UA switch (top left).
+  function duration(d) {
+    return T('duration', { a: d * 10, b: d * 10 + 5 });
+  }
+
+  function rating(d) {
+    var stars = document.createElement('span');
+    stars.className = 'stars-rating';
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', T('difficulty', { d: d.toLocaleString(lang) }));
+    for (var k = 0; k < 3; k++) {
+      var star = document.createElement('span');
+      star.setAttribute('aria-hidden', 'true');
+      star.style.setProperty('--fill', Math.max(0, Math.min(1, d - k)) * 100 + '%');
+      stars.appendChild(star);
+    }
+    return stars;
+  }
+
+  var count = LM.catalog.length;
+  var forms = lang === 'uk' ? { one: 'гра', few: 'гри', many: 'ігор' } : { one: 'game', other: 'games' };
+  document.getElementById('game-count').textContent = count + ' ' + forms[new Intl.PluralRules(lang).select(count)];
+  document.getElementById('info-toggle').setAttribute('aria-label', T('about'));
+  [0, 0.5, 1, 1.5, 2, 2.5, 3].forEach(function (d) {
+    var row = document.createElement('div');
+    row.append(rating(d), duration(d));
+    document.getElementById('examples').appendChild(row);
+  });
+
+  // EN / UA switch.
   var sw = document.getElementById('lang-switch');
   sw.setAttribute('aria-label', T('language'));
   LM.i18n.langs.forEach(function (l) {
@@ -27,7 +55,7 @@
     var a = document.createElement('a'); a.className = 'card'; a.href = g.path;
     var th = document.createElement('div'); th.className = 'thumb';
     var img = document.createElement('img'); img.src = g.thumbnail; img.alt = ''; img.loading = 'lazy';
-    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = T(g.length);
+    var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = duration(g.difficulty);
     th.appendChild(img);
     var body = document.createElement('div'); body.className = 'body';
     var h = document.createElement('h3'); h.textContent = T(g.title);
@@ -35,14 +63,7 @@
     var play = document.createElement('span'); play.className = 'play'; play.textContent = T('play');
     // Play and the play time share the bottom row: Play left, time in the bottom-right corner.
     var foot = document.createElement('div'); foot.className = 'card-foot';
-    // Difficulty: filled (gold) stars out of 3, the rest white.
-    var d = g.difficulty || 1, stars = document.createElement('span');
-    stars.className = 'stars-rating'; stars.setAttribute('role', 'img');
-    stars.setAttribute('aria-label', T('difficulty', { d: d }));
-    for (var k = 0; k < 3; k++) {
-      var st = document.createElement('span'); st.className = k < d ? 'on' : ''; st.textContent = '★';
-      st.setAttribute('aria-hidden', 'true'); stars.appendChild(st);
-    }
+    var stars = rating(g.difficulty);
     var right = document.createElement('span'); right.className = 'foot-right';
     right.appendChild(stars); right.appendChild(meta);
     foot.appendChild(play); foot.appendChild(right);

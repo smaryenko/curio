@@ -86,10 +86,10 @@ window.LM = window.LM || {};
 
     function paint() { body.innerHTML = ''; if (render) render(body); }
 
-    function show() {
+    function show(instant) {
       clearTimeout(hideTimer);
       sheet.hidden = false; scrim.hidden = false;
-      void sheet.offsetWidth; // start transition from the closed state
+      if (!instant) void sheet.offsetWidth; // animated sheets need a closed frame
       sheet.classList.add('open'); scrim.classList.add('open');
     }
     function apply(opts) {
@@ -154,7 +154,7 @@ window.LM = window.LM || {};
           isOpen = true;
           lastFocus = document.activeElement;
           try { history.pushState({ lmSheet: true }, ''); } catch (e) { /* ignore */ }
-          show();
+          show(opts.instant);
         }
         sheet.focus({ preventScroll: true }); // focus the dialog itself; no ring on tap
       },

@@ -8,5 +8,14 @@ LM.i18n.strings({
   footer: { en: 'Curio · little mysteries', uk: 'Curio · маленькі таємниці' },
   language: { en: 'Language', uk: 'Мова' },
   play: { en: 'Play →', uk: 'Грати →' },
+  about: { en: 'About Curio', uk: 'Про Curio' },
+  author: { en: 'Created by Stanislav Maryenko', uk: 'Автор — Станіслав Мар’єнко' },
+  guide: { en: 'Difficulty and play time', uk: 'Складність і тривалість гри' },
+  scale: { en: 'Start at 0–5 minutes with no stars. Each half star adds about 5 minutes.',
+    uk: 'Гра без зірок триває 0–5 хвилин. Кожні пів зірки додають приблизно 5 хвилин.' },
+  duration: { en: '{a}–{b} min', uk: '{a}–{b} хв' },
+  feedback: { en: 'Found a mistake or have an idea for a mystery? Let me know.',
+    uk: 'Помітили помилку чи маєте ідею для нової таємниці? Напишіть мені.' },
+  website: { en: 'My personal website', uk: 'Мій сайт' },
   difficulty: { en: 'Difficulty {d} of 3', uk: 'Складність {d} з 3' }
 });

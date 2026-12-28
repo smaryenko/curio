@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-400 -401 800 800">
+  <defs>
+    <linearGradient id="steel">
+      <stop stop-color="#191817"/><stop offset=".4" stop-color="#514b43"/><stop offset=".55" stop-color="#2a2723"/><stop offset="1" stop-color="#141310"/>
+    </linearGradient>
+    <radialGradient id="cap" cx=".32" cy=".25" r=".73">
+      <stop stop-color="#716a5f"/><stop offset=".75" stop-color="#383530"/><stop offset=".88" stop-color="#514b42"/><stop offset="1" stop-color="#181715"/>
+    </radialGradient>
+  </defs>
+  <path d="M-8 0L-5 -87L0 -211L5 -87L8 0Z" fill="url(#steel)" stroke="#25221e"/>
+  <circle r="21" fill="url(#cap)" stroke="#201e19" stroke-width="3"/>
+  <circle r="6" fill="url(#cap)" stroke="#151310"/>
+</svg>

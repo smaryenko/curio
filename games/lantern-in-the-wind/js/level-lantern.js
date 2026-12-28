@@ -16,6 +16,10 @@ function lanternReadyToRelight(has) {
 LM.levels['lantern-in-the-wind'] = {
   id: 'lantern-in-the-wind',
   title: { en: "The Caretaker's Lantern", uk: 'Ліхтар доглядача' },
+  story: {
+    en: 'Every evening, the caretaker lights a lantern by the shrine to guide visitors home. Tonight, the pond is still and the garden is quiet. Yet each time the wick catches, the flame bends sideways and dies. What changed in the garden?',
+    uk: 'Щовечора доглядач запалює біля святилища ліхтар, щоб відвідувачі знайшли дорогу додому. Сьогодні в саду тихо, на ставку ані брижинки. Та щоразу, коли займається ґніт, полум’я хилиться вбік і гасне. Що змінилося в саду?'
+  },
   prompt: { en: 'Why does the shrine lantern keep going out?', uk: 'Чому ліхтар біля святилища постійно гасне?' },
 
   periods: [
@@ -55,7 +59,7 @@ LM.levels['lantern-in-the-wind'] = {
     }
   },
 
-  papers: LM.paperSet('../../assets/paper/'),   // shared paper art
+  papers: LM.paperSet('assets/paper/'),   // local paper art
 
   view: {
     imageSize: [1264, 848],

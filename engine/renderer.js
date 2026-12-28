@@ -452,11 +452,19 @@ LM.createRenderer = function (canvas, level, images) {
     if (H < 0) screenFill('darken', 'rgb(150,150,155)', -H);
   }
 
+  function outline(o) {
+    polyPath(o.shape);
+    (o.areas || []).forEach(function (area) {
+      ctx.moveTo(area[0][0], area[0][1]);
+      area.slice(1).forEach(function (p) { ctx.lineTo(p[0], p[1]); });
+      ctx.closePath();
+    });
+  }
   function drawObjects(t, objs) {
     objs.forEach(function (o) {
       if (showOutlines && highlight !== o.id) {
         ctx.save();
-        polyPath(o.shape);
+        outline(o);
         ctx.lineWidth = 1.4 / cam.zoom;
         ctx.setLineDash([6 / cam.zoom, 5 / cam.zoom]);
         ctx.strokeStyle = 'rgba(235,240,255,0.55)';
@@ -466,7 +474,7 @@ LM.createRenderer = function (canvas, level, images) {
       // Pointer hover outlines only when the option is on; keyboard focus always shows it.
       if (highlight === o.id && (showOutlines || highlightFromKeys)) {
         ctx.save();
-        polyPath(o.shape);
+        outline(o);
         ctx.fillStyle = 'rgba(255,240,200,0.10)';
         ctx.fill();
         ctx.lineWidth = 2.5 / cam.zoom;
@@ -480,7 +488,7 @@ LM.createRenderer = function (canvas, level, images) {
         // Pulse marker (small pulsing ring): reads as a UI marker, not as a light source in the scene.
         // Sized in screen pixels (u = one CSS px in image units) so it stays tappable-looking
         // however small the diorama is drawn; larger and stronger on touch screens.
-        var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600 + o.dot[0]);
+        var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600);
         var u = 1 / scale();
         var R = coarse ? 7.5 : 6, grow = coarse ? 3 : 2.5;
         var x = o.dot[0], y = o.dot[1];
@@ -497,7 +505,7 @@ LM.createRenderer = function (canvas, level, images) {
         ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2); ctx.stroke();
         // expanding ripple on touch screens, fading as it grows
         if (coarse && !reduceMotion) {
-          var ph = (t / 1600 + o.dot[0] * 0.01) % 1;
+          var ph = (t / 1600) % 1;
           ctx.shadowBlur = 0;
           ctx.lineWidth = 1.6 * u;
           ctx.strokeStyle = 'rgba(245,248,255,' + (0.5 * (1 - ph)) + ')';
@@ -606,13 +614,17 @@ LM.createRenderer = function (canvas, level, images) {
 
 /* Point-in-polygon in image space. */
 LM.hitTest = function (objects, pt) {
-  for (var i = 0; i < objects.length; i++) {
-    var poly = objects[i].shape, inside = false;
+  function contains(poly) {
+    var inside = false;
     for (var a = 0, b = poly.length - 1; a < poly.length; b = a++) {
       var xa = poly[a][0], ya = poly[a][1], xb = poly[b][0], yb = poly[b][1];
       if ((ya > pt[1]) !== (yb > pt[1]) && pt[0] < (xb - xa) * (pt[1] - ya) / (yb - ya) + xa) inside = !inside;
     }
-    if (inside) return objects[i];
+    return inside;
+  }
+  for (var i = 0; i < objects.length; i++) {
+    var o = objects[i];
+    if (contains(o.shape) || (o.areas && o.areas.some(contains))) return o;
   }
   return null;
 };

@@ -19,7 +19,8 @@
   var timers = [];
   var PREFS_KEY = 'lm.prefs'; // player options shared by all games
   var prefs = Object.assign({ showOutlines: false }, LM.store.load(PREFS_KEY) || {});
-  var renderer, input;
+  var renderer, input, watching;
+  if (level.audio && prefs.sound === true) level.audio.setEnabled(true);
 
   /* ---------- persistence ---------- */
   function save() { LM.store.save(SAVE_KEY, { world: world.serialize(), puzzle: puzzle.serialize() }); }
@@ -57,12 +58,24 @@
     if (r.record) puzzle.recordAction(r.record);
     r.fresh = discover(r.clues);
     (r.schedule || []).forEach(function (s) {
-      timers.push(setTimeout(function () { var x = runAction(s.action); if (x) afterAction(x); }, s.after));
+      var timer = setTimeout(function () {
+        timers = timers.filter(function (id) { return id !== timer; });
+        var x = runAction(s.action);
+        if (x) afterAction(x);
+      }, s.after);
+      timers.push(timer);
     });
     return r;
   }
 
   function afterAction(r) {
+    if (watching && sheets.isOpen()) {
+      var updates = discover(world.inspect(watching).clues);
+      if (updates.length) {
+        puzzle.markSeen(seenKey(watching));
+        r.fresh = r.fresh.concat(updates);
+      }
+    }
     if (r.message) toast({ text: T(r.message), key: 'action' });
     clueToasts(r.fresh || []);
     syncAll();
@@ -88,9 +101,14 @@
 
   var unlockedShown = null; // last unlock state rendered (null = first sync)
 
-  function syncAll() {
+  function syncAll(skipSave) {
     var view = world.view();
     renderer.setView(view);
+    if (level.objective) {
+      var objective = level.objective(world.state(), view, puzzle.hasClue, puzzle.state().solved);
+      var text = T(objective || level.prompt);
+      if ($('prompt').textContent !== text) $('prompt').textContent = text;
+    }
 
     // Time control
     var onB = view.period === PB.id;
@@ -127,14 +145,14 @@
 
     buildObjectList();
     sheets.refresh();
-    save();
+    if (!skipSave) save();
   }
 
   /* ---------- inspection ---------- */
   // Engine-wide rule: an object counts as "seen" only for the content it currently offers.
   // When an action elsewhere changes what inspecting it shows (new text, document or actions),
   // the signature changes, the object is unseen again and its pulse marker returns.
-  // An object may also define seenVariant(view, hasClue) to add its own condition.
+  // An object may also define seenVariant(view, hasClue, state) to add its own condition.
   function contentSignature(id) {
     var c = world.inspectAtRest(id) || {};
     // English source text, so the signature (and saved 'seen' state) does not depend on the language.
@@ -149,7 +167,7 @@
   }
   function seenKey(id) {
     var o = level.objects.filter(function (x) { return x.id === id; })[0];
-    var variant = o && o.seenVariant ? o.seenVariant(world.view(), puzzle.hasClue) : '';
+    var variant = o && o.seenVariant ? o.seenVariant(world.view(), puzzle.hasClue, world.state()) : '';
     return world.state().period + ':' + id + ':' + contentSignature(id) + (variant ? ':' + variant : '');
   }
 
@@ -165,20 +183,57 @@
     body.appendChild(row);
   }
 
+  // Scene travel keeps world timers alive. Sheets own their own history entries.
+  function showScene(id) {
+    if (!world.setScene(id)) return;
+    renderer.resetCamera();
+    renderer.setHighlight(null);
+    syncAll();
+    toast({ text: T(level.scenes[id].name), key: 'scene' });
+  }
+  function travel(id) {
+    if (level.scenes[world.state().scene].parent === id && history.state && history.state.lmScene) {
+      history.back();
+      return;
+    }
+    try { history.pushState({ lmScene: id }, ''); } catch (e) { /* local file */ }
+    showScene(id);
+  }
+
+  function renderReading(body, doc, lines) {
+    var page = el('article', { class: 'reading ' + (doc.style || '') + ' ' + world.state().period });
+    lines.forEach(function (line) { page.appendChild(el('p', null, T(line))); });
+    body.appendChild(page);
+  }
+
   function inspect(obj) {
     puzzle.markSeen(seenKey(obj.id));
+    if (obj.destination) return travel(obj.destination);
+    watching = obj.watch ? obj.id : null;
     var info = world.inspect(obj.id);
+    if (info.closeup) {
+      openCloseup(info.closeup, info.body);
+      puzzle.markSeen(seenKey(obj.id));
+      save();
+      return;
+    }
     var fresh = discover(info.clues);
     puzzle.markSeen(seenKey(obj.id)); // clues just found may change its own content
     sheets.open({
       eyebrow: T(periodDef(world.state().period).label),
       title: T(info.title),
+      onClose: function () { watching = null; },
       render: function (body) {
         var cur = world.inspect(obj.id); // reflects changes while open
         if (cur.doc) {
           body.appendChild(LM.docs.render(LM.i18n.deep(cur.doc), level.papers, obj.id + ':' + world.state().period));
         }
         if (cur.body) body.appendChild(el('p', null, T(cur.body)));
+        (cur.documents || []).forEach(function (id) {
+          var doc = level.closeups[id];
+          body.appendChild(el('h3', null, T(doc.title)));
+          renderReading(body, doc, doc.content(world.state()).lines);
+        });
         fresh.forEach(function (c) {
           var p = el('div', { class: 'pill', html: ui.icon('book') });
           p.appendChild(document.createTextNode(T('addedToJournal', { t: T(level.clues[c].title) })));
@@ -192,14 +247,32 @@
 
   /* Close-ups defined by the level: level.closeups[id] =
    * { title, image, alt, content(state) -> { body, actions[] } } */
-  function openCloseup(id) {
+  function openCloseup(id, context) {
     var c = level.closeups && level.closeups[id];
     if (!c) return;
-    sheets.open({
+    watching = null;
+    if (c.clues) {
+      var fresh = discover(c.clues);
+      if (fresh.length) { syncAll(); clueToasts(fresh); }
+    }
+    var diagram = c.diagram && LM.imageDocument(LM.i18n.deep(c.diagram));
+    sheets[c.document ? 'push' : 'open']({
+      wide: !!c.diagram, instant: !!c.instant,
       eyebrow: T('closeUp'), title: T(c.title),
       render: function (body) {
-        if (c.image) body.appendChild(el('img', { class: 'closeup-img', src: c.image, alt: T(c.alt || '') }));
+        if (diagram) body.appendChild(diagram);
+        if (c.image) {
+          var src = typeof c.image === 'function' ? c.image(world.state()) : c.image;
+          var img = el('img', { class: 'closeup-img', src: src, alt: T(c.alt || '') });
+          if (c.imageClass) {
+            var frame = el('div', { class: c.imageClass(world.state()) });
+            frame.appendChild(img);
+            body.appendChild(frame);
+          } else body.appendChild(img);
+        }
+        if (context) body.appendChild(el('p', null, T(context)));
         var info = c.content(world.state());
+        if (info.lines) renderReading(body, c, info.lines);
         if (info.body) body.appendChild(el('p', null, T(info.body)));
         renderActions(body, info.actions);
       }
@@ -250,6 +323,9 @@
     if (o.onPick) {
       front.setAttribute('aria-pressed', 'false');
       front.addEventListener('click', function () { o.onPick(root, front); });
+    } else if (o.onRead) {
+      front.setAttribute('aria-haspopup', 'dialog');
+      front.addEventListener('click', o.onRead);
     } else if (o.text) {
       front.setAttribute('aria-label', o.title + (o.summary ? '. ' + o.summary : '') + '. ' + T('tapForDetails'));
       front.addEventListener('click', function () { setFlip(true); });
@@ -297,7 +373,11 @@
         var grid = el('div', { class: 'cards', role: 'list' });
         ids.forEach(function (id) {
           var cell = el('div', { role: 'listitem' });
-          cell.appendChild(card(clueCard(id, { flipped: journalFlips })));
+          var doc = level.clues[id].document;
+          cell.appendChild(card(clueCard(id, {
+            flipped: journalFlips,
+            onRead: doc && function () { openCloseup(doc); }
+          })));
           grid.appendChild(cell);
         });
         // Face-down placeholders for clues not found yet.
@@ -307,7 +387,9 @@
           if (level.cardBack) ph.appendChild(el('img', { src: level.cardBack, alt: '', loading: 'lazy' }));
           grid.appendChild(ph);
         }
-        body.appendChild(grid);
+        var space = el('div', { class: 'journal-grid' });
+        space.appendChild(grid);
+        body.appendChild(space);
         body.appendChild(el('p', { class: 'muted small' }, T('journalFound', { a: ids.length, b: all.length })));
       }
     });
@@ -343,7 +425,8 @@
         fill.style.width = (100 * prog.done / prog.total) + '%';
         bar.appendChild(fill); body.appendChild(bar);
         body.appendChild(el('p', { class: 'muted small' }, T('keyDiscoveries', { a: prog.done, b: prog.total })));
-        body.appendChild(el('p', null, T('keepExploring')));
+        var next = level.objective && level.objective(world.state(), world.view(), puzzle.hasClue, false);
+        body.appendChild(el('p', null, T(next || 'keepExploring')));
         var row = el('div', { class: 'actions' });
         row.appendChild(btn(T('journal'), '', openJournal));
         row.appendChild(btn(T('getHint'), '', openHints));
@@ -473,6 +556,19 @@
         opt.appendChild(el('span', null, T('showOutlines')));
         opt.appendChild(cb);
         body.appendChild(opt);
+        if (level.audio) {
+          var sound = el('label', { class: 'option' });
+          var toggle = el('input', { type: 'checkbox', role: 'switch' });
+          toggle.checked = prefs.sound === true;
+          toggle.addEventListener('change', function () {
+            prefs.sound = toggle.checked;
+            LM.store.save(PREFS_KEY, prefs);
+            level.audio.setEnabled(prefs.sound);
+          });
+          sound.appendChild(el('span', null, T(level.audio.label)));
+          sound.appendChild(toggle);
+          body.appendChild(sound);
+        }
         // Language: switching reloads the page; progress is kept (it is stored by ID, not by text).
         var lr = el('div', { class: 'option' });
         lr.appendChild(el('span', { id: 'lang-label' }, T('language')));
@@ -503,14 +599,27 @@
     LM.store.clear(SAVE_KEY);
     renderer.resetCamera();
     unlockedShown = null;
-    syncAll();
-    intro();
+    beginLevel();
   }
 
-  function intro() {
-    // Levels may define an 'intro-start' action that schedules their own opening moment.
-    var r = runAction('intro-start');
-    if (r) afterAction(r);
+  function beginLevel() {
+    // Leaving during the story should not turn an unopened level into a saved game.
+    syncAll(true);
+    function start() {
+      var r = runAction('intro-start');
+      if (r) afterAction(r);
+      else save();
+    }
+    if (!level.story) return start();
+    sheets.open({
+      eyebrow: 'Curio', title: T(level.title), solid: true,
+      render: function (body) {
+        body.appendChild(el('p', null, T(level.story)));
+        body.appendChild(btn(T({ en: 'Begin investigation', uk: 'Розпочати розслідування' }),
+          'primary block', function () { sheets.close(); }));
+      },
+      onClose: start
+    });
   }
 
   /* ---------- object list for keyboard / screen readers ---------- */
@@ -536,6 +645,7 @@
   }
 
   $('prompt').textContent = T(level.prompt);
+  if (level.objective) $('prompt').setAttribute('aria-live', 'polite');
   $('level-title').textContent = T(level.title);
   document.title = 'Curio · ' + T(level.title);
 
@@ -571,7 +681,8 @@
     }, function (id) {
       // o.settled(view): nothing left to do with this object here, so it never shows a marker.
       var o = level.objects.filter(function (x) { return x.id === id; })[0];
-      // Solved: nothing is left to find, so no object shows a pulse marker (the player can still inspect freely).
+      // A time-limited, undiscovered clue can still be collected after solving.
+      if (o && o.pendingClue && o.pendingClue(world.view(), puzzle.hasClue)) return false;
       if (puzzle.state().solved) return true;
       if (o && o.settled && o.settled(world.view())) return true;
       return puzzle.isSeen(seenKey(id));
@@ -601,11 +712,27 @@
     }
     fitInsets();
     window.addEventListener('resize', fitInsets);
+    if (level.objective && window.ResizeObserver) {
+      new ResizeObserver(fitInsets).observe(document.querySelector('.topbar'));
+    }
 
     var resumed = restore();
+    if (level.scenes) {
+      if (history.state && history.state.lmScene) world.setScene(history.state.lmScene);
+      window.addEventListener('popstate', function (e) {
+        if (sheets.isOpen() || (e.state && e.state.lmSheet)) return;
+        showScene((e.state && e.state.lmScene) || level.startScene);
+      }, true);
+      document.addEventListener('keydown', function (e) {
+        var parent = level.scenes[world.state().scene].parent;
+        if (parent && e.key === 'Escape' && !e.defaultPrevented && !sheets.isOpen()) travel(parent);
+      });
+    }
     renderer.setView(world.view(), true);
-    syncAll();
-    if (!resumed) intro();
-    else toast({ text: T('welcomeBack'), key: 'welcome' });
+    if (!resumed) beginLevel();
+    else {
+      syncAll();
+      toast({ text: T('welcomeBack'), key: 'welcome' });
+    }
   });
 })();

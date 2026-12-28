@@ -8,7 +8,14 @@ LM.catalog = [
     prompt: { en: 'Why does the shrine lantern keep going out?', uk: 'Чому ліхтар біля святилища постійно гасне?' },
     path: 'games/lantern-in-the-wind/index.html',
     thumbnail: 'games/lantern-in-the-wind/assets/thumbnail.jpg',
-    length: { en: '5–10 min', uk: '5–10 хв' },
-    difficulty: 1 // out of 3
+    difficulty: 0 // 0–3 in half-star steps
+  },
+  {
+    id: 'thirteenth-chime',
+    title: { en: 'The Thirteenth Chime', uk: 'Тринадцятий удар' },
+    prompt: { en: 'Why does the clock strike thirteen and the square go dark?', uk: 'Чому годинник б’є тринадцять разів, а площа поринає в темряву?' },
+    path: 'games/thirteenth-chime/index.html',
+    thumbnail: 'games/thirteenth-chime/assets/square-present.jpg',
+    difficulty: 0.5
   }
 ];

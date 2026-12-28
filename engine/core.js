@@ -16,13 +16,19 @@ window.LM = window.LM || {};
     function resetTransient() { Object.assign(s, clone(transient)); }
     function init() {
       s = { period: level.startPeriod, facts: clone(level.initialFacts) };
+      if (level.scenes) s.scene = level.startScene;
       resetTransient();
     }
     init();
 
     return {
       state: function () { return s; },
-      view: function () { return level.derive(s.period, s.facts); },
+      view: function () { return level.derive(s.period, s.facts, s); },
+      setScene: function (id) {
+        if (!level.scenes || !level.scenes[id] || s.scene === id) return false;
+        s.scene = id;
+        return true;
+      },
       setPeriod: function (p) {
         if (p === s.period) return false;
         s.period = p;
@@ -33,7 +39,7 @@ window.LM = window.LM || {};
       dispatch: function (actionId) {
         var fn = level.actions[actionId];
         if (!fn) return null;
-        return fn(s, level.derive(s.period, s.facts), { hasClue: hasClue }) || null;
+        return fn(s, level.derive(s.period, s.facts, s), { hasClue: hasClue }) || null;
       },
       inspect: function (objectId) {
         return level.inspect(objectId, Object.assign({}, s, { view: this.view(), hasClue: hasClue }));
@@ -41,13 +47,15 @@ window.LM = window.LM || {};
       // Same as inspect, but with transient state (flames, intro) at its resting values: used to decide
       // whether an object has new content, so short-lived animations never toggle its pulse marker.
       inspectAtRest: function (objectId) {
-        return level.inspect(objectId, Object.assign({}, s, clone(transient), { view: this.view(), hasClue: hasClue }));
+        var rest = Object.assign({}, s, clone(transient), { hasClue: hasClue });
+        rest.view = level.scenes ? level.derive(rest.period, rest.facts, rest) : this.view();
+        return level.inspect(objectId, rest);
       },
       objectsHere: function () {
         var v = this.view();
         return level.objects.filter(function (o) {
           // o.busy(state): true while a scripted moment plays; the object can't be tapped until it ends.
-          return o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!o.busy || !o.busy(s));
+          return (!o.scene || o.scene === s.scene) && o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!o.busy || !o.busy(s));
         }).map(function (o) {
           // o.place(view) may return { dot, shape } when the object looks different in some plates.
           var p = o.place && o.place(v);

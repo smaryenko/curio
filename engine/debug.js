@@ -19,6 +19,11 @@ LM.debugPanel = function (renderer, level, getPeriod) {
                  ['sway', 'Ferns, moss, streamers'], ['tree', 'Tree sway'], ['pond', 'Pond ripples'],
                  ['petals', 'Falling petals'], ['light', 'Moving light & cloud'], ['flame', 'Lantern flame light']]]
   ];
+  if (level.debugEffects) {
+    CONTROLS = CONTROLS.map(function (group) {
+      return group[0] === 'Effects' ? ['Effects', [['tilt', 'Board tilt']].concat(level.debugEffects)] : group;
+    });
+  }
   var KEY = 'lm.debugTune2.' + level.id;
   var periods = (level.periods || []).map(function (d) { return d.id; });
   // Always edit per period: { past: {...}, present: {...} }. A flat level tune applies to every period.

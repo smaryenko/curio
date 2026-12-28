@@ -1,6 +1,6 @@
-/* Shared paper art for in-world documents (see engine/docs.js).
+/* Lantern paper art for in-world documents (see engine/docs.js).
  * Coordinates are in image pixels, measured on the source images.
- * Usage in a level:  papers: LM.paperSet('../../assets/paper/')
+ * Usage in a level:  papers: LM.paperSet('assets/paper/')
  */
 (function () {
   var LM = window.LM = window.LM || {};
