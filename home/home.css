@@ -65,6 +65,7 @@ a.card {
   box-shadow: 0 18px 40px rgba(0,0,0,.35); transition: transform .35s cubic-bezier(.2,.8,.2,1), border-color .3s, box-shadow .35s;
 }
 a.card:hover { transform: translateY(-4px); border-color: rgba(246,200,143,.5); box-shadow: 0 26px 50px rgba(0,0,0,.45), 0 0 0 1px rgba(246,200,143,.15); }
+a.card.solved { border-color: #a4eac3; }
 a.card:focus-visible { outline: 2px solid #f6c88f; outline-offset: 4px; }
 /* Square cards: the image fills the whole card; the text sits on a fade at the bottom. */
 a.card { aspect-ratio: 1; position: relative; justify-content: flex-end; }
@@ -92,13 +93,7 @@ a.card:hover .thumb img { transform: scale(1.04); }
 .card-foot { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .play { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; color: #f6c88f; }
 /* Keep the language control beside the info button. */
-.lang-switch { position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top)); right: 68px; display: inline-flex; padding: 3px;
-  border-radius: 12px; background: rgba(20,20,42,.55); border: 1px solid rgba(255,255,255,.1);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.lang-switch button { min-width: 44px; height: 34px; padding: 0 10px; border: 0; border-radius: 9px; cursor: pointer;
-  font: 650 13px/1 ui-sans-serif, system-ui, sans-serif; color: #b9b5c9; background: none; }
-.lang-switch button[aria-checked="true"] { background: #f6c88f; color: #1d1208; }
-.lang-switch button:focus-visible { outline: 2px solid #f6c88f; outline-offset: 2px; }
+.lang-switch { position: fixed; z-index: 5; top: calc(14px + env(safe-area-inset-top)); right: 68px; }
 footer { text-align: center; margin-top: 32px; color: #77738c; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -98,16 +98,3 @@
 .hatch-controls .work-note,.hatch-controls button:last-child { grid-column:1/-1 }
 .hatch-controls .btn { padding:5px; font-size:14px; white-space:normal }
 .sheet-body .hatch-controls + .finding { margin:6px 0 0; font-size:14px; line-height:1.4; overflow-wrap:anywhere }
-
-.journal-grid .card-face[aria-hidden="true"] { pointer-events:none }
-
-.sheet.wide .journal-grid .cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-width: clamp(360px, calc(129dvh - 225px), 780px);
-  margin-inline: auto;
-}
-@media (max-width: 479px) {
-  .sheet.wide .journal-grid .cards { gap: 5px }
-  .journal-grid .card-cap { padding: 14px 4px 5px }
-  .journal-grid .card-cap strong { font-size: 11px; overflow-wrap: anywhere }
-}

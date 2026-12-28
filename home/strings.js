@@ -3,8 +3,8 @@
 LM.i18n.strings({
   pageTitle: { en: 'Curio · Little Mysteries', uk: 'Curio · Маленькі таємниці' },
   subtitle: { en: 'little mysteries', uk: 'маленькі таємниці' },
-  tagline: { en: 'Tiny worlds with a question. Look closely, change the past, and explain what happened.',
-    uk: 'Крихітні світи із запитанням. Придивіться, змініть минуле й поясніть, що сталося.' },
+  tagline: { en: 'Tiny worlds with a question. Look closely, connect the clues, and explain what happened.',
+    uk: 'Крихітні світи із запитанням. Придивіться, зіставте підказки й поясніть, що сталося.' },
   footer: { en: 'Curio · little mysteries', uk: 'Curio · маленькі таємниці' },
   language: { en: 'Language', uk: 'Мова' },
   play: { en: 'Play →', uk: 'Грати →' },
@@ -18,5 +18,6 @@ LM.i18n.strings({
     uk: 'Помітили помилку чи маєте ідею для нової таємниці? Напишіть мені.' },
   writeToMe: { en: 'Write to me', uk: 'Напишіть мені' },
   website: { en: 'My personal website', uk: 'Мій сайт' },
+  solvedStatus: { en: 'Mystery solved', uk: 'Таємницю розгадано' },
   difficulty: { en: 'Difficulty {d} of 3', uk: 'Складність {d} з 3' }
 });

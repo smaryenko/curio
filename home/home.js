@@ -50,7 +50,7 @@
   });
 
   var list = document.getElementById('games');
-  LM.catalog.forEach(function (g) {
+  var cards = LM.catalog.map(function (g) {
     var li = document.createElement('li');
     var a = document.createElement('a'); a.className = 'card'; a.href = g.path;
     var th = document.createElement('div'); th.className = 'thumb';
@@ -69,6 +69,22 @@
     foot.appendChild(play); foot.appendChild(right);
     body.appendChild(h); body.appendChild(p); body.appendChild(foot);
     a.appendChild(th); a.appendChild(body); li.appendChild(a); list.appendChild(li);
+    return { link: a, key: 'lm.save.' + g.id };
+  });
+
+  function refreshCompletion() {
+    cards.forEach(function (card) {
+      var save = LM.store.load(card.key);
+      var solved = !!(save && save.puzzle && save.puzzle.solved);
+      card.link.classList.toggle('solved', solved);
+      if (solved) card.link.setAttribute('aria-description', T('solvedStatus'));
+      else card.link.removeAttribute('aria-description');
+    });
+  }
+  refreshCompletion();
+  window.addEventListener('pageshow', refreshCompletion);
+  window.addEventListener('storage', function (e) {
+    if (!e.key || e.key.startsWith('lm.save.')) refreshCompletion();
   });
 
   // Drifting sakura petals (decorative).

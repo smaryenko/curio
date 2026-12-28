@@ -35,21 +35,23 @@
 }
 .gauge.low::after { transform:rotate(-119deg); }
 
-/* Journal and supporting evidence only. Keep the four cause cards separate. */
-.sheet.wide .cards[role="list"], .sheet.wide .answer fieldset:nth-of-type(2) .cards {
+/* Supporting evidence in the answer form has its own compact grid. */
+.sheet.wide .answer fieldset:nth-of-type(2) .cards {
   grid-template-columns: repeat(3,minmax(0,1fr));
   max-width: min(100%, max(480px, 72dvh));
   margin-inline: auto;
 }
 @media (max-width: 520px) {
-  .sheet.wide .cards[role="list"], .sheet.wide .answer fieldset:nth-of-type(2) .cards { gap:5px; }
-  .cards:is([role="list"], fieldset:nth-of-type(2) .cards) .card-cap { padding:5px; }
-  .cards:is([role="list"], fieldset:nth-of-type(2) .cards) .card-cap strong { font-size:11px; }
-  .cards:is([role="list"], fieldset:nth-of-type(2) .cards) .card-cap span { display:none; }
-  .cards .card-back { overflow-y:auto; padding:6px; }
-  .cards .card-back .card-text { flex:none; font-size:12px; }
+  .sheet.wide .answer fieldset:nth-of-type(2) .cards { gap:5px; }
+  .answer fieldset:nth-of-type(2) .cards .card-cap { padding:5px; }
+  .answer fieldset:nth-of-type(2) .cards .card-cap strong { font-size:11px; }
+  .answer fieldset:nth-of-type(2) .cards .card-cap span { display:none; }
+  .answer .cards .card-back { overflow-y:auto; padding:6px; }
+  .answer .cards .card-back .card-text { flex:none; font-size:12px; }
 }
 
+@media (min-width:760px) {
+  .sheet.wide .journal-grid .cards[role="list"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
 /* Reserve the header and count first, then fit three equal rows in the remainder. */
 .sheet.wide:has(.journal-grid) { height:min(94dvh, 930px); max-height:94dvh; }
 .sheet.wide > .sheet-body:has(.journal-grid) {
@@ -67,8 +69,4 @@
   .journal-grid .card-cap strong { font-size:11px; }
   .journal-grid .card-back { overflow-y:auto; }
 }
-@media (max-height:500px) {
-  .sheet.wide:has(.journal-grid) .sheet-head h2,
-  .sheet-body:has(.journal-grid) > p { display:none; }
-  .sheet.wide:has(.journal-grid) .sheet-head .eyebrow { font-size:14px; }
 }

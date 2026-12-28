@@ -544,7 +544,7 @@
     if (level.resolution.epilogue) body.appendChild(el('p', { class: 'muted' }, T(level.resolution.epilogue)));
     var row = el('div', { class: 'actions' });
     row.appendChild(btn(T('backToScene'), 'primary', function () { sheets.close(); }));
-    row.appendChild(btn(T('playAgain'), '', function () { sheets.dismiss(); resetGame(); }));
+    row.appendChild(btn(T('playAgain'), '', confirmReset));
     body.appendChild(row);
   }
 
@@ -579,22 +579,15 @@
           sound.appendChild(toggle);
           body.appendChild(sound);
         }
-        // Language: switching reloads the page; progress is kept (it is stored by ID, not by text).
-        var lr = el('div', { class: 'option' });
-        lr.appendChild(el('span', { id: 'lang-label' }, T('language')));
-        lr.appendChild(langSwitch('lang-label'));
-        body.appendChild(lr);
         var row = el('div', { class: 'actions' });
-        row.appendChild(btn(T('resetLevel'), 'danger block', function () {
-          if (window.confirm(T('resetConfirm'))) { sheets.dismiss(); resetGame(); }
-        }));
+        row.appendChild(btn(T('resetLevel'), 'danger block', confirmReset));
         body.appendChild(row);
       }
     });
   }
 
-  function langSwitch(labelId) {
-    var g = el('div', { class: 'lang-switch', role: 'radiogroup', 'aria-labelledby': labelId });
+  function langSwitch() {
+    var g = el('div', { class: 'lang-switch', role: 'radiogroup', 'aria-label': T('language') });
     LM.i18n.langs.forEach(function (l) {
       var on = LM.i18n.lang() === l.id;
       g.appendChild(el('button', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', lang: l.id,
@@ -603,7 +596,9 @@
     return g;
   }
 
-  function resetGame() {
+  function confirmReset() {
+    if (!window.confirm(T('resetConfirm'))) return;
+    sheets.dismiss();
     clearTimers();
     world.reset(); puzzle.reset();
     LM.store.clear(SAVE_KEY);
@@ -678,6 +673,7 @@
   $('btn-journal').addEventListener('click', openJournal);
   $('btn-hint').addEventListener('click', openHints);
   $('btn-explain').addEventListener('click', function () { this.classList.remove('attn'); openAnswer(); });
+  $('btn-menu').before(langSwitch());
   $('btn-menu').addEventListener('click', openMenu);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && sheets.isOpen()) { e.preventDefault(); sheets.close(); return; }

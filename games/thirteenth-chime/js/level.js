@@ -70,7 +70,7 @@
   // The tower and the underground lever drive the same cycle. Players can
   // watch the square without racing back upstairs before the strike.
   function clockActions(s) {
-    return s.phase === 'idle' ? [{ id:'wind-clock', label:t('Run the clock to midnight','Перевести годинник на північ') }] : [];
+    return s.phase === 'idle' ? [{ id:'wind-clock', label:t('Run the clock to midnight','Перевести годинник на опівніч') }] : [];
   }
   closeups.clockwork = { instant:true, title: clues[cam].title, image: image('closeup-clockwork'), alt: clues[cam].text,
     clues: [cam], content: s => ({ body: clues[cam].text, actions:clockActions(s) }) };
@@ -223,7 +223,7 @@
       return t('Why did the lamps go dark? Choose Explain.', 'Чому гасли ліхтарі? Виберіть пояснення.');
     if (!v.routed && !s.facts.blackoutSeen && !has(lit))
       return below ? t('Pull the lever to replay midnight.', 'Потягніть важіль, щоб відтворити північ.')
-        : t('Why thirteen strikes? Tap the clock and run it to midnight.', 'Чому тринадцять ударів? Переведіть годинник на північ.');
+        : t('Why thirteen strikes? Tap the clock and run it to midnight.', 'Чому тринадцять ударів? Переведіть годинник на опівніч.');
     if (!has(drop) || !has(log) || !has(plan)) {
       if (below) return t('Go up to the square to follow the pressure line.', 'Підніміться на площу й простежте шлях пари.');
       if (!has(drop)) return t('What changed? Check the street gauge on the right.', 'Що змінилося? Огляньте манометр праворуч.');
@@ -238,7 +238,7 @@
     }
     if (past) return t('Return to the Present. Did your change last?', 'Поверніться в сьогодення. Чи збереглася зміна?');
     return below ? t('Pull the lever again. Do the lights still go out?', 'Знову потягніть важіль. Чи згаснуть ліхтарі?')
-      : t('Run the clock again. Compare the lamps.', 'Знову переведіть годинник на північ. Стежте за світлом.');
+      : t('Run the clock again. Compare the lamps.', 'Знову переведіть годинник на опівніч. Стежте за світлом.');
   }
   const resolution = {
     question:prompt, unlock:{requiredClues:[drop,log,plan,lit],requiredActions:[]},
