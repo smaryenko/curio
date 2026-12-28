@@ -9,9 +9,9 @@
   var $ = function (id) { return document.getElementById(id); };
   var T = LM.t; // display-time translation; level logic stays in English
 
-  // The time control currently supports exactly two periods.
+  // Single-period scenes have no time switch.
   var PA = level.periods[0], PB = level.periods[1];
-  function periodDef(id) { return id === PB.id ? PB : PA; }
+  function periodDef(id) { return PB && id === PB.id ? PB : PA; }
   var SAVE_KEY = 'lm.save.' + level.id;
   var world = LM.createWorld(level);
   var puzzle = LM.createPuzzle(level);
@@ -57,6 +57,7 @@
     if (!r) return null;
     if (r.record) puzzle.recordAction(r.record);
     r.fresh = discover(r.clues);
+    if (r.resolution) puzzle.validate(r.resolution, puzzle.state().clues);
     (r.schedule || []).forEach(function (s) {
       var timer = setTimeout(function () {
         timers = timers.filter(function (id) { return id !== timer; });
@@ -101,7 +102,7 @@
 
   var unlockedShown = null; // last unlock state rendered (null = first sync)
 
-  function syncAll(skipSave) {
+  function syncAll(skipSave, keepPanel) {
     var view = world.view();
     renderer.setView(view);
     if (level.objective) {
@@ -111,13 +112,14 @@
     }
 
     // Time control
-    var onB = view.period === PB.id;
-    $('time').dataset.on = onB ? 'b' : 'a';
-    $('time-a').setAttribute('aria-checked', String(!onB));
-    $('time-b').setAttribute('aria-checked', String(onB));
-    $('time-a').tabIndex = onB ? -1 : 0;
-    $('time-b').tabIndex = onB ? 0 : -1;
-
+    if (PB) {
+      var onB = view.period === PB.id;
+      $('time').dataset.on = onB ? 'b' : 'a';
+      $('time-a').setAttribute('aria-checked', String(!onB));
+      $('time-b').setAttribute('aria-checked', String(onB));
+      $('time-a').tabIndex = onB ? -1 : 0;
+      $('time-b').tabIndex = onB ? 0 : -1;
+    }
     // Journal badge
     var n = puzzle.state().clues.length, badge = $('clue-count');
     badge.textContent = n; badge.hidden = n === 0;
@@ -135,7 +137,7 @@
     ring.style.strokeDashoffset = C * (1 - prog.done / prog.total);
     b.setAttribute('aria-label', solved ? T('mysterySolvedLabel') : unlocked ? T('explainMystery')
       : T('explainLocked', { a: prog.done, b: prog.total }));
-    if (unlocked && unlockedShown === false && !solved) {
+    if (!level.resolution.inWorld && unlocked && unlockedShown === false && !solved) {
       b.classList.add('attn');
       setTimeout(function () {
         toast({ kind: 'success', title: T('ready'), text: T('seenEnough'), onClick: openAnswer, ms: 6000 });
@@ -144,7 +146,7 @@
     unlockedShown = unlocked;
 
     buildObjectList();
-    sheets.refresh();
+    if (!keepPanel) sheets.refresh();
     if (!skipSave) save();
   }
 
@@ -258,6 +260,7 @@
     var diagram = c.diagram && LM.imageDocument(LM.i18n.deep(c.diagram));
     sheets[c.document ? 'push' : 'open']({
       wide: !!c.diagram, instant: !!c.instant,
+      onClose: c.onClose,
       eyebrow: T('closeUp'), title: T(c.title),
       render: function (body) {
         if (diagram) body.appendChild(diagram);
@@ -275,6 +278,13 @@
         if (info.lines) renderReading(body, c, info.lines);
         if (info.body) body.appendChild(el('p', null, T(info.body)));
         renderActions(body, info.actions);
+        // Keep focus and pointer capture on the instrument while saving each step.
+        if (c.mount) c.mount(body, world.state().facts, function (action) {
+          var result = runAction(action);
+          if (!result) return;
+          syncAll(false, true);
+          return result;
+        }, puzzle.hasClue);
       }
     });
   }
@@ -649,17 +659,22 @@
   $('level-title').textContent = T(level.title);
   document.title = 'Curio · ' + T(level.title);
 
-  $('time-a-label').textContent = T(PA.label);
-  $('time-b-label').textContent = T(PB.label);
-  $('time-a').addEventListener('click', function () { setPeriod(PA.id); });
-  $('time-b').addEventListener('click', function () { setPeriod(PB.id); });
-  $('time').addEventListener('keydown', function (e) {
-    var target = e.key === 'ArrowLeft' ? PA : e.key === 'ArrowRight' ? PB : null;
-    if (!target) return;
-    e.preventDefault();
-    setPeriod(target.id);
-    $(target === PA ? 'time-a' : 'time-b').focus();
-  });
+  if (PB) {
+    $('time-a-label').textContent = T(PA.label);
+    $('time-b-label').textContent = T(PB.label);
+    $('time-a').addEventListener('click', function () { setPeriod(PA.id); });
+    $('time-b').addEventListener('click', function () { setPeriod(PB.id); });
+    $('time').addEventListener('keydown', function (e) {
+      var target = e.key === 'ArrowLeft' ? PA : e.key === 'ArrowRight' ? PB : null;
+      if (!target) return;
+      e.preventDefault();
+      setPeriod(target.id);
+      $(target === PA ? 'time-a' : 'time-b').focus();
+    });
+  } else {
+    $('time').style.display = 'none';
+    $('time').nextElementSibling.style.display = 'none';
+  }
   $('btn-journal').addEventListener('click', openJournal);
   $('btn-hint').addEventListener('click', openHints);
   $('btn-explain').addEventListener('click', function () { this.classList.remove('attn'); openAnswer(); });
@@ -681,6 +696,7 @@
     }, function (id) {
       // o.settled(view): nothing left to do with this object here, so it never shows a marker.
       var o = level.objects.filter(function (x) { return x.id === id; })[0];
+      if (sheets.isOpen()) return true; // Hide scene pulses behind dialogs.
       // A time-limited, undiscovered clue can still be collected after solving.
       if (o && o.pendingClue && o.pendingClue(world.view(), puzzle.hasClue)) return false;
       if (puzzle.state().solved) return true;

@@ -20,12 +20,6 @@
 .diagram img { display:block; width:100%; }
 .diagram-page span { position:absolute; transform:translate(-50%,-50%); width:10.7%; background:#154576; color:white; text-align:center; font:bold 1.36cqw/1.15 system-ui; text-transform:uppercase; overflow-wrap:anywhere; }
 .cards .btn.block { margin-top:5px; font-size:13px; padding:6px; }
-.closeup-img { object-fit:contain; width:min(100%,40dvh); height:auto; aspect-ratio:1; margin-inline:auto; }
-.sheet:has(.closeup-img) { transition:none; }
-@media (min-width:760px) {
-  .sheet:has(.closeup-img) { transform:translate(-50%,-50%); }
-}
-
 /* Both states use the same face and pivot (400,401 in the 800px close-up). */
 .gauge { position:relative; width:min(100%,40dvh); aspect-ratio:1; margin:6px auto; }
 .gauge .closeup-img { margin:0; }

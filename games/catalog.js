@@ -17,5 +17,13 @@ LM.catalog = [
     path: 'games/thirteenth-chime/index.html',
     thumbnail: 'games/thirteenth-chime/assets/square-present.jpg',
     difficulty: 0.5
+  },
+  {
+    id: 'the-last-transmission',
+    title: { en: 'The Last Transmission', uk: 'Остання передача' },
+    prompt: { en: 'Why is ECHO-4 still transmitting?', uk: 'Чому «ЕХО-4» досі веде передачу?' },
+    path: 'games/the-last-transmission/index.html',
+    thumbnail: 'games/the-last-transmission/assets/station-v3.png',
+    difficulty: 1
   }
 ];

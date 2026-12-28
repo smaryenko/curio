@@ -1,0 +1,113 @@
+/* The binder and translated entry share one grid cell from first paint. */
+.sheet-body:has(> .flight-log) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.flight-log, .flight-log + p { grid-area: 1 / 1; }
+.flight-log .closeup-img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: fill;
+  margin: 0;
+}
+.sheet-body .flight-log + p {
+  z-index: 1;
+  align-self: center;
+  margin: 10cqw 14cqw 11cqw 20cqw;
+  color: #31251d;
+  font: italic clamp(15px, 4.1cqw, 21px)/1.35 Georgia, serif;
+  overflow-wrap: anywhere;
+}
+.instrument { position:relative; width:min(100%,60dvh); margin:6px auto; container-type:inline-size }
+.instrument .closeup-img { width:100%; margin:0 }
+.readout, .readout svg { position:absolute; inset:0; width:100%; height:100%; touch-action:none; user-select:none }
+.readout.lit { background:radial-gradient(ellipse at 87% 55%,#ffd98644,transparent 65%) }
+.contact,.etch { position:absolute; color:#ffe4b4; background:#221b14; border:1px solid #dca765; font:bold 4cqw/1 monospace }
+.contact { transform:translate(-50%,-50%); border-radius:50%; width:8cqw; height:8cqw; display:grid; place-items:center }
+.etch { left:26%; top:66%; padding:1cqw 2cqw; white-space:pre; border:0; background:transparent }
+.bench { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:12px }
+.bench .btn { flex:1 1 auto; min-height:44px; padding:8px 11px }
+.bench [hidden] { display:none }
+.bench input,.bench audio,.work-note { width:100% }
+.bench input { height:42px; accent-color:#f5bd75 }
+.bench .traced,.contact.traced,.bench [aria-pressed=true] { color:#bdfbca; background:#154238; border-color:#83dfae }
+.finding { min-height:1.55em; color:#ffe1ab }
+.transcript { width:100%; padding:12px; background:#ffffff0b; border-left:2px solid #dbad73 }
+
+/* Keep the engine's card, caption and info button. Fit landscape artwork
+   inside the square, with the same glass opening as the inspection view. */
+.journal-grid .card-art { position:relative; min-width:0 }
+.journal-grid .card-art img { object-fit:contain; object-position:center }
+.window-sky {
+  position:absolute; left:16.85%; top:20.55%; width:65.3%; height:55.25%;
+  border-radius:6% / 11%; pointer-events:none;
+}
+.journal-grid .window-sky { top:30.37%; height:36.83% }
+
+.plate-label {
+  position:absolute; transform:translate(-50%,-50%); white-space:nowrap;
+  font:600 3.8cqw/1.3 monospace; color:#ffe4aa; background:#141615ed;
+  padding:.5cqw 1cqw; border:1px solid #b0925c; border-radius:4px;
+}
+.dial { flex:1 1 145px; font-size:14px; color:#ffe3b2 }
+.dial input { display:block; margin:0 }
+.selector-row { display:flex; gap:6px; width:100% }
+.selector-row .btn { font-size:23px }
+.bench .btn:disabled { opacity:.48; cursor:default }
+.bench .btn:focus-visible { outline:2px solid #ffe4aa; outline-offset:2px }
+.flight-log .readout,.instrument .readout { pointer-events:none; touch-action:auto }
+.sheet-body:has(> .flight-log) { grid-auto-rows:max-content }
+
+/* Reserve space for controls and wrapped results before sizing the artwork. */
+.sheet:has(.tape-controls, .hatch-controls) {
+  height:min(94dvh,700px);
+  max-height:calc(100dvh - var(--safe-t, 0px) - 4px);
+}
+.sheet-body:has(.tape-controls, .hatch-controls) {
+  display:grid; flex:1; min-height:0;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  padding:4px 14px calc(12px + var(--safe-b));
+}
+.sheet-body:has(.tape-controls, .hatch-controls) .instrument { width:100%; min-height:0; margin:0 }
+.sheet-body:has(.tape-controls, .hatch-controls) .closeup-img { height:100%; max-height:none; object-fit:contain }
+.tape-controls { margin-top:8px; gap:6px; font-size:14px; line-height:1.35 }
+.tape-tracks { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; width:100% }
+.tape-tracks .btn { font-size:clamp(12px,3vw,14px); padding:4px 1px; line-height:1.15 }
+.tape-controls .transcript { padding:8px 10px }
+.tape-controls .work-note { text-align:center; font-variant-numeric:tabular-nums }
+.sheet-body .tape-controls + .finding { min-height:0; margin:5px 0 0; font-size:13px; line-height:1.3 }
+.tape-controls + .finding:empty { display:none }
+@media (max-height:500px) {
+  .sheet:has(.tape-controls, .hatch-controls) .eyebrow,.sheet:has(.tape-controls, .hatch-controls) .grab { display:none }
+  .sheet:has(.tape-controls, .hatch-controls) .sheet-head { padding:2px 10px }
+  .tape-controls { font-size:13px; gap:4px; margin-top:2px }
+  .tape-controls .transcript { padding:4px 6px }
+  .tape-controls .btn { min-height:38px; padding-block:2px }
+}
+
+.sheet-body:has(.hatch-controls) {
+  grid-template-rows:minmax(110px,1fr) auto auto;
+}
+.hatch-slot { container-type:size; display:grid; place-items:center }
+.sheet-body:has(.hatch-controls) .instrument {
+  width:min(100%,150cqh); aspect-ratio:3/2; min-width:0;
+}
+.hatch-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; font-size:14px; line-height:1.35; margin-top:6px }
+.hatch-controls .work-note,.hatch-controls button:last-child { grid-column:1/-1 }
+.hatch-controls .btn { padding:5px; font-size:14px; white-space:normal }
+.sheet-body .hatch-controls + .finding { margin:6px 0 0; font-size:14px; line-height:1.4; overflow-wrap:anywhere }
+
+.journal-grid .card-face[aria-hidden="true"] { pointer-events:none }
+
+.sheet.wide .journal-grid .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: clamp(360px, calc(129dvh - 225px), 780px);
+  margin-inline: auto;
+}
+@media (max-width: 479px) {
+  .sheet.wide .journal-grid .cards { gap: 5px }
+  .journal-grid .card-cap { padding: 14px 4px 5px }
+  .journal-grid .card-cap strong { font-size: 11px; overflow-wrap: anywhere }
+}

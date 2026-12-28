@@ -207,7 +207,14 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
 .doc p { margin: 0 0 .75em; }
 .doc.logbook { background-color: #e9dcc0; }
 .doc.logbook p:first-child { font-weight: 700; }
-.closeup-img { width: 100%; max-height: 40dvh; object-fit: cover; border-radius: 14px; display: block; margin-top: 6px; }
+/* Reserve the final frame before image decode. Levels with landscape
+   close-ups set --closeup-ratio on their page. */
+.closeup-img {
+  --ratio: var(--closeup-ratio, 1);
+  width: min(100%, calc(40dvh * var(--ratio))); height: auto; aspect-ratio: var(--ratio);
+  object-fit: contain; border-radius: 14px; display: block; margin: 6px auto 0;
+}
+.sheet:has(.closeup-img) { transition: none; }
 
 .journal { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .journal li { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }

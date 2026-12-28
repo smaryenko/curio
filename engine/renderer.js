@@ -556,6 +556,11 @@ LM.createRenderer = function (canvas, level, images) {
     updateLook(t);
     ctx.transform(1, 0, tilt.kx, 1 + tilt.ky, -tilt.kx * tiltYc, -tilt.ky * tiltYc);
 
+    if (effects.background) {
+      ctx.save();
+      effects.background(ctx, t, st, fx);
+      ctx.restore();
+    }
     var k = Math.min(1, (t - fadeStart) / FADE);
     if (prevPlate && k < 1) drawPlate(prevPlate, 1);
     drawPlate(plate, prevPlate && k < 1 ? k : 1);
@@ -563,7 +568,7 @@ LM.createRenderer = function (canvas, level, images) {
 
     if (effects.draw) effects.draw(ctx, t, st, fx);
     grade(st);
-    featherEdges();
+    if (!effects.background) featherEdges();
     objectSharpness(st);
     // Depth of field after the edge feather (blurs it a little more), before the UI markers (stay sharp).
     if (!focusBlur(st)) tiltShift();
