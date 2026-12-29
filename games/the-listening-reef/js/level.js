@@ -28,13 +28,13 @@
     clues[key]={title,summary,text,modality,image:file?'assets/cards/'+file+'.jpg':null};
   }
   clue('note','01-waveform-board','text',t('Vale’s waveform','Графік Вейл'),t('Four steady peaks','Чотири сталі піки'),
-    t('Leona Vale · I delayed our pulse twice. The four peaks never moved. We always assumed they were an answer. But we never listened in silence.',
-      'Леона Вейл · Я двічі затримувала наш імпульс. Жоден із чотирьох піків не змістився. Ми завжди вважали їх відповіддю. Але ж ми ніколи не слухали в тиші.'));
+    t('Leona Vale · I delayed the second pulse. An echo should have shifted too, yet all four peaks stayed put. In the gallery I can switch off the transmitter and leave the receiver listening.',
+      'Леона Вейл · Я затримала другий імпульс. Відлуння теж мало б запізнитися, але всі чотири піки лишилися на місці. У галереї можна вимкнути передавач і залишити приймач увімкненим.'));
   clue('log','02-current-log','text',t('Okoro’s log','Журнал Окоро'),t('The tide turns','Зміна течії'),
     t('Felix Okoro · When the tide slackened, the gaps between peaks widened. As water rushed through the reef, the peaks drew closer together.',
       'Фелікс Окоро · Коли течія слабшала, проміжки між піками зростали. Що швидше вода проходила крізь риф, то ближче один до одного з’являлися піки.'));
-  const planNote=t('Inés Costa · Crew badges give digits. Survey digits give receiver symbols.',
-    'Інес Коста · За значками команди знайдіть цифри. За цифрами маршруту знайдіть символи приймачів.');
+  const planNote=t('Inés Costa · Station markings',
+    'Інес Коста · Умовні позначення станції');
   clue('plan','03-array-diagram','text',t('Costa’s diagram','Схема Кости'),t('Station key','Ключ станції'),planNote);
   clue('echo',null,'interactive',t('Survey route','Маршрут дослідження'),t('Window','Вікно'),planNote);
   const fastCurrent={
@@ -49,16 +49,19 @@
     text:t('The current was normal before the valve turned. The channel beside the platform needs another reading.',
       'До повороту клапана течія була звичайною. Варто знову оглянути протоку біля платформи.')
   };
-  clues.flow.observation=({facts:f})=>f.fastObserved?fastCurrent:f.diverted?previousReading:null;
+  const bothReadings={...fastCurrent,text:t(
+    'Before the valve turned, the current beside the platform was normal. After diversion, it became fast.',
+    'До повороту клапана течія біля платформи була звичайною. Після повороту вона стала швидкою.')};
+  clues.flow.observation=({facts:f})=>f.fastObserved?(f.normalObserved?bothReadings:fastCurrent):f.diverted?previousReading:null;
   clue('shrimp','06-moving-returns','visual',t('Shrimp echoes','Відлуння креветок'),t('Extra peaks','Додаткові піки'),
-    t('Each time shrimp dart past the receiver, small peaks appear between the four steady ones. They disappear when the shrimp move away.',
-      'Коли креветки пропливають повз приймач, між чотирма сталими піками з’являються дрібні. Щойно креветки відпливають, дрібні піки зникають.'));
+    t('Each time shrimp dart past the receiver, small peaks appear between the four steady ones. When the shrimp leave, the small peaks vanish and all four main peaks remain.',
+      'Коли креветки пропливають повз приймач, між чотирма сталими піками з’являються дрібні. Коли креветки відпливають, дрібні піки зникають, а чотири основні залишаються.'));
   clue('archive',null,'visual',t('Historical scan','Архівний запис'),t('Slow water','Повільна течія'),
-    t('When the current was weak, the echoes were far apart.',
-      'Коли течія була слабкою, між відлуннями були довгі паузи.'));
+    t('The old scan shows three widely spaced peaks during a slow current.',
+      'На старому записі за слабкої течії видно три піки з довгими паузами.'));
   clue('map','08-composite-network','interactive',t('Connected chambers','Сполучені камери'),t('One waterway','Один водний шлях'),
-    t('The historical survey shows an open passage connecting all three chambers. Water flows from one to the next.',
-      'Запис експедиції показує відкритий прохід між трьома камерами. Вода вільно перетікає з однієї в іншу.'));
+    t('Inside the reef, a narrow channel links three chambers. As water rushes past each opening, it can set the water inside vibrating, like air in a bottle when you blow across the neck. Could those vibrations produce the four beats?',
+      'Усередині рифу вузька протока сполучає три камери. Течія повз отвори камер може змусити воду в них коливатися, як коливається повітря в пляшці, коли дмухнути над її шийкою. Може, саме ці коливання й створюють чотири удари?'));
   clue('passive',null,'interactive',t('Passive recording','Пасивний запис'),t('Transmitter off','Передавач вимкнено'),
     t('The four regular peaks from the outer reef persisted with the transmitter off. They cannot be echoes of our pulse.',
       'Чотири піки із зовнішнього краю рифу зберегли свій ритм і після вимкнення передавача. Це не відлуння нашого імпульсу.'));
@@ -82,20 +85,21 @@
   spot('gallery','photo',t('Crew photograph','Фото команди'),282,170,50,31);
   spot('gallery','letter',t('Water-stained letter','Мокрий лист'),202,182,42,26,null,['present']);
   spot('lab','draft',t('Unfinished draft','Чернетка'),179,159,44,40,null,['past']);
-  spot('lab','lock',t('Chart drawer','Шухляда з картою'),385,158,91,72);
-  const current=spot('platform','current',clues.flow.title,207,117,44,42);
+  spot('lab','lock',t('Chart drawer','Шухляда з картою'),385,158,91,72,null,['past']);
+  const current=spot('platform','current',clues.flow.title,207,117,44,42,null,['present']);
   current.seenVariant=v=>String(v.diverted);
   closeups.current={title:clues.flow.title,image:clues.flow.image,clues:['flow'],
     content:s=>({body:s.facts.diverted?fastCurrent.text:clues.flow.text}),
     mount:(body,f,dispatch)=>{
-      if(f.diverted!==f.fastObserved)dispatch('observe-current');
+      if(f.diverted?!f.fastObserved:!f.normalObserved)dispatch('observe-current');
     }};
   actions['observe-current']=s=>{
-    if(s.scene!=='platform')return null;
-    s.facts.fastObserved=s.facts.diverted;
+    if(s.scene!=='platform'||s.period!=='present')return null;
+    if(s.facts.diverted)s.facts.fastObserved=true;
+    else s.facts.normalObserved=true;
     return {};
   };
-  spot('platform','shrimp',clues.shrimp.title,315,117,74,43);
+  spot('platform','shrimp',clues.shrimp.title,315,117,74,43,null,['past']).highContrastMarker=true;
   spot('platform','valve',t('Diverter valve','Перепускний клапан'),157,160,50,50);
   spot('platform','locker',t('Reef locker','Підводна схованка'),303,163,87,91);
   const back=t('Return to Pelagos','До обсерваторії');
@@ -144,8 +148,8 @@
     hints:[],
     resolution:{inWorld:true,unlock:{requiredClues:required,requiredActions:['recreate']},
       correctCause:'resonance',acceptableEvidenceSets:[required],causes:[],
-      explanation:t('Water moving through connected chambers makes the reef resonate. Faster currents shorten the gaps. Passing shrimp add extra peaks between the regular ones. The station was listening to the reef’s own rhythm.',
-        'Вода в сполучених камерах змушує риф резонувати. Швидша течія скорочує паузи. Коли поруч пропливають креветки, між сталими піками з’являються додаткові. Станція вловила власний ритм рифу.'),
+      explanation:t('The four beats continued with the transmitter off and the shrimp gone. The model reproduced them when fast water flowed through all three connected chambers. The water makes the reef resonate. As the current speeds up, the gaps between beats shrink. The apparent reply was the reef’s own rhythm.',
+        'Чотири удари лунали й тоді, коли передавач мовчав, а креветки відпливли. Модель відтворила цей ритм, коли вода швидко потекла крізь усі три сполучені камери. Потік води змушує риф резонувати. Що швидша течія, то коротші паузи між ударами. За відповідь станції ми прийняли власний ритм рифу.'),
       epilogue:t('Leona Vale · “We thought we were waiting for an answer. We were learning the shape of a place.”','Леона Вейл · «Ми думали, що чекаємо на відповідь. А насправді пізнавали обриси цього місця».')}
   };
 })();

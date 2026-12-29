@@ -57,6 +57,11 @@
   function runAction(id) {
     var r = world.dispatch(id);
     if (!r) return null;
+    if (r.item && level.inventory) {
+      var bag = level.inventory;
+      toast({ kind: 'inventory', icon: bag.icon, title: T(bag.added), text: T(bag.names[r.item]),
+        key: 'inventory-' + r.item, onClick: function () { openCloseup('inventory'); } });
+    }
     if (r.record) puzzle.recordAction(r.record);
     r.fresh = discover(r.clues);
     if (r.resolution) puzzle.validate(r.resolution, puzzle.state().clues);
@@ -407,7 +412,7 @@
         }
         var space = el('div', { class: 'journal-grid' });
         space.appendChild(grid);
-        if (level.journalDetail) level.journalDetail(body,world.state());
+        if (level.journalDetail) level.journalDetail(body,world.state(),puzzle.hasClue);
         body.appendChild(space);
         body.appendChild(el('p', { class: 'muted small' }, T('journalFound', { a: ids.length, b: all.length })));
       }

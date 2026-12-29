@@ -32,7 +32,7 @@
 
 .bag-panel {display:grid;gap:12px;padding:8px 0}
 .bag-art {display:block;width:100%;max-height:24dvh;object-fit:contain}
-.bag-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bag-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .bag-grid .btn {padding:8px 3px;white-space:normal;display:grid;justify-items:center;min-height:44px;font-size:13px}
 .bag-grid img {height:54px}
 .bag-paper {box-sizing:border-box;color:#213c49;background:center/contain no-repeat;font:italic 4.7cqw/1.28 Georgia,serif}
@@ -54,17 +54,43 @@
   .crew-sides {transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 }
 .crew-print {perspective:900px;container-type:inline-size;position:relative;width:min(100%,45dvh);margin:auto}
-.crew-print img {max-height:none}
+.crew-front {aspect-ratio:3/2}
+.crew-print img {max-height:none;height:100%;aspect-ratio:3/2}
 .crew-print span {position:absolute;top:50%;transform:translate(-50%,-50%);background:#12303c;color:#ffd483;border:1px solid;border-radius:50%;width:1.55em;text-align:center;line-height:1.5}
 .station-key,.drawer-dials {display:grid;gap:6px;margin:12px auto;width:100%}
 .station-key {grid-template-columns:repeat(5,1fr);max-width:380px;color:#ffda9d}
 .station-key div {display:grid;text-align:center;padding:6px 0;background:#0b1c2a;border:1px solid #45606b;border-radius:6px}
 .station-key strong {font:22px/1.5 sans-serif}
 .station-key span {font:18px/1.6 monospace;color:#abeee6}
-.drawer-dials {grid-template-columns:repeat(3,1fr);max-width:280px}
-.drawer-dials select {min-width:0;height:68px;border:1px solid #657683;border-radius:10px;
-  background:linear-gradient(#101624,#283849 48%,#101624);color:#ffda9d;color-scheme:dark;
-  font:600 30px monospace;text-align:center;cursor:pointer}
+.drawer-dials {
+  --step:clamp(46px,7dvh,60px);--radius:calc(var(--step) * 1.539);
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,4vw,25px);
+  max-width:342px;padding:18px clamp(12px,4vw,24px);box-sizing:border-box;
+  background:linear-gradient(#464a50,#24272b 49%,#131519 50%,#34383e 51%,#212327);
+  border:1px solid #111418;border-radius:16px;box-shadow:inset 0 1px #ffffff38,0 5px 12px #0005;
+}
+.lock-wheel {
+  position:relative;overflow:hidden;height:calc(3 * var(--step));border:4px solid #090b0e;
+  border-radius:9px;box-shadow:0 2px 2px #ffffff48,0 -2px 3px #0009;
+  background:#0b0c0f;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+}
+.lock-wheel:focus-visible {outline:2px solid #ffcf89;outline-offset:3px}
+.lock-wheel.dragging {cursor:grabbing}
+.lock-drum {position:absolute;inset:0;margin:auto;height:var(--step);transform-style:preserve-3d}
+@media (prefers-reduced-motion:no-preference) {
+  .lock-wheel:not(.dragging) .lock-drum {transition:transform .16s ease-out}
+}
+.lock-drum span {
+  position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;
+  background:linear-gradient(#64666a 2%,#fafafa 6%,#e0e0df 27%,#b4b6b8 85%,#999b9d 92%,#383a3c 94%);
+  color:#202226;font:700 calc(.79 * var(--step))/1 Arial,sans-serif;
+  text-shadow:0 1px 1px #fff,0 -1px 1px #0009;
+}
+.lock-wheel::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(#000e,transparent 27%,#0002 33%,transparent 36% 63%,#0002 67%,#0003 76%,#000e);
+  box-shadow:inset 0 0 7px 2px #000a;
+}
 .crew-print .bag-paper.faded {background-image:url('assets/equipment/photo-faded.png')}
 .chart-course {padding:9px 5px;border:1px solid #486b74;border-radius:10px;text-align:center;background:#0b202e;color:#b5dbde}
 .chart-course strong {display:block;white-space:pre-wrap;font:600 clamp(13px,3.8vw,19px)/1.7 monospace;color:#ffe1a4}
@@ -86,6 +112,30 @@
 .reef-pick:focus-visible {outline:2px solid #fff;outline-offset:-2px}
 @media (hover:hover) {.reef-pick:hover {background-color:#88e8db33}}
 .reef-evidence {display:grid;grid-template-columns:1fr minmax(0,40%);gap:10px;align-items:center;font-size:14px;color:#bfdfdf;margin:8px 0}
-.reef-evidence select {width:100%;padding:10px 4px;border:1px solid #58737f;border-radius:9px;color:#fff4de;background:#122235;font-size:16px}
+.reef-evidence .reef-select {width:100%;padding:10px 28px 10px 8px;border:1px solid #58737f;border-radius:9px;color:#fff4de;background:#122235;font-size:16px}
 .reef-route summary {cursor:pointer;padding:12px 0;color:#ffda9d}
 .reef-route .chart-board {touch-action:auto}
+
+.reef-select,.reef-option {position:relative;min-width:0;min-height:44px;cursor:pointer}
+.reef-select {padding:0 22px;overflow-wrap:anywhere}
+.reef-select::after {content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border:solid #ffd999;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+.reef-select[aria-expanded=true] {border-color:#eeb76e}
+.reef-select[aria-expanded=true]::after {transform:translateY(-25%) rotate(225deg)}
+.reef-options {position:fixed;inset:auto;z-index:50;margin:0;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 10px 28px #0008;font:500 16px system-ui;padding:5px;border:1px solid #53677d;border-radius:12px;background:#0d1525}
+.reef-option {display:block;width:100%;font:inherit;background:#202e40;color:#fff4de;border-radius:7px;padding:4px}
+.reef-option:hover {background:#35485d}
+.reef-option[aria-selected=true] {background:#efbb78;color:#121827}
+.reef-option:focus-visible,.reef-select:focus-visible {outline:2px solid #91e5df;outline-offset:1px}
+.toast.inventory {cursor:pointer}
+.toast.inventory .ti {background:rgba(78,215,201,.18);color:#89eee2}
+.toast.inventory .tt b {color:#9fe0dd}
+.reef-legend {display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:10px 0}
+.reef-legend span::before {content:"";display:inline-block;width:16px;height:3px;margin:0 6px 3px 0;background:currentColor;border-radius:4px}
+.reef-screen.timing {padding-bottom:0}
+.reef-route[open] {padding-bottom:10px;border-bottom:1px solid #375563;margin-bottom:12px}
+.reef-route .reef-legend {margin-top:16px}
+
+@media (min-width:760px) {
+  .sheet-body:has(> .reef-route[open]) > .journal-grid {flex:none;height:min(60dvh,580px)}
+  .sheet-body > .reef-route {flex:none}
+}

@@ -162,16 +162,16 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
   background: var(--glass-strong); border: 1px solid var(--line); border-bottom: 0; border-radius: 24px 24px 0 0;
   box-shadow: 0 -18px 50px rgba(0,0,0,.5);
   -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
-  transform: translateY(104%); transition: transform .38s var(--ease);
+  /* Keep the same geometry before and after opening, including nested panels. */
+  visibility: hidden;
 }
-.sheet.open { transform: none; }
+.sheet.open { visibility: visible; }
 .sheet .grab { width: 38px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 8px auto 0; flex: none; }
 @media (min-width: 760px) {
   .sheet {
     top: 50%; bottom: auto; left: 50%; right: auto; border-radius: 24px; border-bottom: 1px solid var(--line);
-    transform: translate(-50%, -46%) scale(.97); opacity: 0; transition: transform .3s var(--ease), opacity .25s;
+    transform: translate(-50%, -50%);
   }
-  .sheet.open { transform: translate(-50%, -50%); opacity: 1; }
   .sheet .grab { display: none; }
 }
 .sheet-head { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 4px 22px; flex: none; }
@@ -179,6 +179,15 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
 .sheet-head .eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .sheet-head h2 { margin: 2px 0 0; font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
 .sheet-body { padding: 6px 22px calc(22px + var(--safe-b)); overflow-y: auto; overscroll-behavior: contain; }
+/* Reserve space before image metadata arrives, including dynamically mounted
+   panels. Explicit dimensions and component-specific ratios take precedence. */
+:where(.sheet-body img:not([width][height])) {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--sheet-image-ratio, 1);
+  object-fit: contain;
+}
 .sheet-body p { margin: .55em 0; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
@@ -217,7 +226,6 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
   width: min(100%, calc(40dvh * var(--ratio))); height: auto; aspect-ratio: var(--ratio);
   object-fit: contain; border-radius: 14px; display: block; margin: 6px auto 0;
 }
-.sheet:has(.closeup-img) { transition: none; }
 
 .journal { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .journal li { padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid var(--line); }
@@ -326,9 +334,7 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
 .sheet-layer-panel {
   width: min(460px, 100%); max-height: calc(100% - 16px); display: flex; flex-direction: column; overflow: hidden;
   background: #151829; /* opaque */ border: 1px solid var(--line-strong); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.55);
-  transform: translateY(8px) scale(.98); transition: transform .25s var(--ease);
 }
-.sheet-layer.open .sheet-layer-panel { transform: none; }
 .sheet-layer-panel:focus { outline: none; }
 /* Same header/body metrics as a normal sheet (undo the compact .sheet.wide overrides). */
 .sheet.wide .sheet-layer-panel .sheet-head { padding: 12px 12px 4px 22px; }
@@ -341,7 +347,7 @@ a.icon-btn, a.icon-btn:link, a.icon-btn:visited, a.icon-btn:hover, a.icon-btn:ac
 /* Mobile: the layer is a bottom sheet, flush with the bottom edge. */
 @media (max-width: 759px) {
   .sheet-layer { align-items: flex-end; padding: 0; }
-  .sheet-layer-panel { width: 100%; max-height: 85%; border-radius: 22px 22px 0 0; border-bottom: 0; transform: translateY(24px); }
+  .sheet-layer-panel { width: 100%; max-height: 85%; border-radius: 22px 22px 0 0; border-bottom: 0; }
 }
 /* Opaque sheet variant (hints). */
 .sheet.solid { background: #151829; -webkit-backdrop-filter: none; backdrop-filter: none; }

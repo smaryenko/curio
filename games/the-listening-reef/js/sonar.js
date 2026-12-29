@@ -3,20 +3,22 @@
   const level=LM.levels['the-listening-reef'];
   const t=(en,uk)=>({en,uk});
   const names=['model','monitor'];
-  const rhythm=[2,4,6,8];
   const slow=[2,6,10];
-  const sample=[...rhythm,1,7].sort((a,b)=>a-b);
-  const earlier=[...rhythm,3,9].sort((a,b)=>a-b);
-  const shrimpPeaks=[3,7];
-  const records={
-    shrimp:{wave:[...rhythm,...shrimpPeaks],ref:rhythm,
-      caption:t('Shrimp passing','Креветки пропливають поруч'),refCaption:t('After they leave','Креветки відпливли')},
-    archive:{wave:slow,caption:t('Slow current','Слабка течія')}};
+  const archive={wave:slow,caption:t('Slow current','Слабка течія')};
+  function signals({rhythm,noise}){
+    const trace=extra=>[...rhythm,...extra].sort((a,b)=>a-b);
+    const extras=[rhythm[0]+1,rhythm[2]+1];
+    return {rhythm,earlier:trace(noise.slice(0,2)),sample:trace(noise.slice(2)),
+      shrimp:{wave:trace(extras),extras,ref:rhythm,
+        caption:t('Shrimp passing','Креветки пропливають поруч'),refCaption:t('After they leave','Креветки відпливли')}};
+  }
   Object.assign(level.initialFacts,{off:false,recorded:false,peaks:[],peakCells:false,inserted:false,flow:0,open:false,partial:false,swarm:true,dense:false,finished:false});
   level.legacySave=f=>!!f&&('scans' in f||'aim' in f||'cable' in f);
   level.migrate=(f,clues,progress)=>{
     const oldGrid=!f.chart;
     if(oldGrid)f.chart=level.survey.create(null,true);
+    if(!f.chart.rhythm)Object.assign(f.chart,level.surveyDefaults());
+    const {sample}=signals(f.chart);
     if(level.legacySave(f)){
       // Original scan IDs described different evidence. Keep notes and the passive sample.
       if(progress.solved||clues.includes('map')){
@@ -33,6 +35,7 @@
       delete f.scans;delete f.aim;delete f.cable;
     }
     // Older saves credited the current at the locker and the chart at the drawer.
+    if(f.normalObserved===undefined)f.normalObserved=clues.includes('flow')&&!f.fastObserved&&(!f.diverted||f.fastObserved===false);
     if(f.fastObserved===undefined) f.fastObserved=f.diverted&&clues.includes('flow');
     const chart=clues.indexOf('life');
     if(chart>=0)clues.splice(chart,1);
@@ -51,11 +54,16 @@
       f.trail=route.slice();
     }
     if(f.mounted){
+      f.courseKnown=true;
       f.bag=f.bag.filter(id=>!['chart','lens','viewer'].includes(id));
       if(!f.traced){
         const previous=f.trail;
         f.trail=[route[0]];
-        if(!oldGrid)for(let i=1;i<route.length-1&&previous[i]===route[i];i++)f.trail.push(route[i]);
+        // Preserve valid moves even when the player has taken a wrong turn.
+        if(!oldGrid)for(const n of previous.slice(1)){
+          if(!Number.isInteger(n)||n<0||n>99||f.trail.includes(n)||!level.inventory.adjacent(f.trail.at(-1),n))break;
+          f.trail.push(n);
+        }
       }
     }else f.trail=[route[0]];
     const entered=String(f.program).replace(/[ABC]/g,ch=>receivers['ABC'.indexOf(ch)]);
@@ -68,6 +76,8 @@
 
     // Only a collected recording can occupy the model. Older saves allowed
     // early installation, so return the cartridge until the map is loaded.
+    // A previous version saved a valid recording before a separate pickup.
+    if(f.recorded&&f.off&&clues.includes('note')&&f.peakCells&&matchesRecording(f)&&!clues.includes('passive'))clues.push('passive');
     const collected=clues.includes('passive');
     f.inserted=collected&&(progress.solved||(f.inserted&&f.fastObserved&&level.resolution.unlock.requiredClues.every(id=>clues.includes(id))));
     if(f.inserted||!collected)f.bag=f.bag.filter(id=>id!=='cartridge');
@@ -81,16 +91,17 @@
       f.peakCells=true;
     }
     f.peaks=sample.filter(n=>f.peaks.includes(n));
-    f.recorded=collected||(f.recorded&&matchesRecording(f.peaks));
+    f.recorded=collected||(f.recorded&&matchesRecording(f));
     f.finished=!!progress.solved;
     if(progress.solved){
       if(!progress.actions.includes('recreate')) progress.actions.push('recreate');
     }
   };
-  function matchesRecording(peaks){
-    return sample.every(n=>peaks.includes(n)===earlier.includes(n));
+  function matchesRecording({peaks,chart}){
+    return peaks.length===chart.rhythm.length&&chart.rhythm.every(n=>peaks.includes(n));
   }
   function panel(key,past,f,h){
+    const {rhythm,earlier,sample,shrimp}=signals(f.chart);
     const buttons=[],p={buttons};
     const add=(id,label,apply)=>buttons.push({id:key+'-'+id,label,apply});
     if(key==='monitor'){
@@ -99,12 +110,13 @@
         return p;
       }
       if(h('passive')){
-        p.info=f.inserted?t('Cartridge installed in the laboratory.','Касета в лабораторній моделі.'):
-          t('The cartridge fits the model on the laboratory bench.','Касета підходить до моделі на столі в лабораторії.');
+        p.cartridge=true;
+        p.info=level.clues.passive.text;
         return p;
       }
       if(!h('note')||!f.off){
-        p.info=t('The receiver monitors the outer reef. It keeps recording when the transmitter is off.','Приймач стежить за зовнішнім краєм рифу й продовжує запис, коли передавач вимкнено.');
+        p.info=t('If the four peaks are echoes of our pulse, they should disappear when we stop transmitting. The receiver will keep recording so we can compare the two traces.',
+          'Якщо ці чотири піки — відлуння нашого імпульсу, вони мають зникнути, коли ми припинимо передачу. Приймач і далі вестиме запис, тож ми зможемо порівняти обидва графіки.');
         p.wave=earlier;p.caption=t('Live signal','Поточний сигнал');
         if(!h('note')){
           p.info=t('Four regular peaks stand out among the interference. Vale kept her timing observations on the laboratory board during the expedition.',
@@ -112,12 +124,6 @@
           return p;
         }
         add('switch',t('Disconnect transmitter','Вимкнути передавач'),()=>{f.off=true;});
-        return p;
-      }
-      if(f.recorded&&matchesRecording(f.peaks)){
-        p.cartridge=true;
-        p.info=t('Recording saved. The laboratory model has a matching slot.','Запис збережено. У моделі в лабораторії є гніздо для касети.');
-        add('take',t('Take cartridge','Взяти касету'),()=>({...level.inventory.take(f,'cartridge'),clues:['passive']}));
         return p;
       }
       p.info=t('Interference shifts between recordings. Mark the peaks on the lower trace that line up with the upper ones.','Перешкоди змінюють положення. Позначте на нижньому графіку піки, які збігаються з верхніми.');
@@ -135,8 +141,9 @@
       add('save',t('Record selected peaks','Записати вибрані піки'),()=>{
         if(!p.picks.some(x=>x.selected))return {message:t('Select peaks on the lower trace first.','Спочатку виберіть піки на нижньому графіку.')};
         if(p.picks.some(x=>x.selected&&!x.match))return {message:t('A selected peak has no match above.','Один із вибраних піків не має пари вгорі.')};
-        if(!matchesRecording(f.peaks))return {message:t('Some matching peaks are missing.','Позначено не всі збіги.')};
+        if(!matchesRecording(f))return {message:t('Some matching peaks are missing.','Позначено не всі збіги.')};
         f.recorded=true;
+        return {...level.inventory.take(f,'cartridge'),clues:['passive']};
       });
       return p;
     }
@@ -149,17 +156,21 @@
           return p;
         }
         p.cartridge=true;
-        p.info=t('Chamber map loaded. Reference slot empty.','Карту камер завантажено. Гніздо для касети порожнє.');
+        p.info=t('The model uses the chamber layout from the survey. Insert the cartridge to compare the sound of flowing water with the four recorded beats.','Модель відтворює розташування камер за картою експедиції. Вставте касету, щоб порівняти коливання води в моделі з чотирма ударами на записі.');
         add('insert',t('Insert cartridge','Вставити касету'),()=>{
           f.inserted=true;f.bag=f.bag.filter(id=>id!=='cartridge');
         });
         return p;
       }
-      p.info=t('Can the model reproduce the recording without a transmitter?','Чи відтворить модель запис без передавача?');
+      p.info=t('Can water alone produce the four beats? Watch how each setting changes the white trace. Match the timing and height of the recorded peaks.',
+        'Чи може сама вода створити чотири удари? Простежте, як налаштування змінюють білий графік. Відтворіть час появи й висоту записаних піків.');
       p.model={flow:f.flow,open:f.open,partial:f.partial,swarm:f.swarm};
       const pulses=[[],slow,rhythm][f.flow];
       const water=pulses.slice(0,!f.open?1:f.partial?2:pulses.length);
-      const extras=f.swarm?(f.dense?[3,5,7,9]:shrimpPeaks):[];
+      const small=f.flow===1?[3,7]:shrimp.extras;
+      const more=level.sonarCells.filter(n=>!pulses.includes(n)&&!small.includes(n));
+      const extras=f.swarm?(f.dense?[...small,...more.slice(0,2)]:small):[];
+      p.extras=extras;
       p.wave=[...water,...extras].sort((a,b)=>a-b);
       p.ref=rhythm;p.caption=t('Model','Модель');p.refCaption=t('Passive recording','Пасивний запис');
       p.fields=[];
@@ -170,16 +181,16 @@
         });
         p.fields.push({cue,value,choices});
       }
-      field('water',t('Current · The channel rushes after diversion','Течія · Після повороту клапана вода мчить каналом'),f.flow,
+      field('water',t('Current · Spacing between peaks','Течія · Проміжки між піками'),f.flow,
         [t('Still','Стояча вода'),t('Slow','Слабка течія'),t('Fast','Швидка течія')],i=>{f.flow=i;});
-      field('passage',t('Survey · One passage links three chambers','Карта · Один прохід сполучає три камери'),f.open?(f.partial?1:2):0,
+      field('passage',t('Chambers · How far the wave travels','Камери · Як далеко йде хвиля'),f.open?(f.partial?1:2):0,
         [t('Isolated','Ізольовані'),t('Two connected','Дві сполучені'),t('All connected','Усі сполучені')],i=>{f.open=i>0;f.partial=i===1;});
-      field('shrimp',t('Shrimp · Each pass adds small peaks','Креветки · Кожна поява додає дрібні піки'),f.swarm?(f.dense?2:1):0,
+      field('shrimp',t('Shrimp · Extra peaks','Креветки · Додаткові піки'),f.swarm?(f.dense?2:1):0,
         [t('Absent','Немає'),t('Passing','Поодинокі'),t('Swarm','Зграя')],i=>{f.swarm=i>0;f.dense=i===2;});
       add('test',t('Compare recordings','Порівняти записи'),()=>{
-        if(p.wave.length!==rhythm.length||!rhythm.every((x,i)=>p.wave[i]===x)){
-          return {message:!f.flow?t('The water is still.','Вода стоїть.'):!f.open?t('The ripple stops at the first chamber.','Хвиля зупиняється в першій камері.'):
-            f.partial?t('Water never reaches the third chamber.','Вода не доходить до третьої камери.'):f.flow===1?t('The model beats too slowly.','Ритм моделі заповільний.'):t('Small extra peaks break up the rhythm.','Дрібні зайві піки порушують ритм.')};
+        if(p.extras.length||p.wave.length!==rhythm.length||!rhythm.every((x,i)=>p.wave[i]===x)){
+          return {message:!f.flow?t('Still water produces no main peaks.','У стоячій воді основних піків немає.'):!f.open?t('The ripple stops at the first chamber.','Хвиля зупиняється в першій камері.'):
+            f.partial?t('Water never reaches the third chamber.','Вода не доходить до третьої камери.'):f.flow===1?t('The gaps are wider than in the recording. Compare the historical scan.','Паузи довші, ніж на записі. Зіставте їх з архівним графіком.'):t('Small extra peaks break up the rhythm.','Дрібні зайві піки порушують ритм.')};
         }
         f.finished=true;f.off=true;
         return {record:'recreate',resolution:'resonance'};
@@ -189,7 +200,7 @@
   }
   for(const key of names){
     const object=level.objects.find(o=>o.id===key);
-    const ids=key==='monitor'?['switch','save','take',...sample.map(n=>'peak'+n)]:['insert','water0','water1','water2','passage0','passage1','passage2','shrimp0','shrimp1','shrimp2','test'];
+    const ids=key==='monitor'?['switch','save',...level.sonarCells.map(n=>'peak'+n)]:['insert','water0','water1','water2','passage0','passage1','passage2','shrimp0','shrimp1','shrimp2','test'];
     for(const suffix of ids){
       const id=key+'-'+suffix;
       level.actions[id]=(s,v,ctx)=>{
@@ -200,5 +211,5 @@
       };
     }
   }
-  level.sonar={names,panel,records,rhythm,shrimpPeaks};
+  level.sonar={names,panel,archive,signals};
 })();

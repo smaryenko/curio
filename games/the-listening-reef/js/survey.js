@@ -15,6 +15,28 @@
     if(last&&a.join('')===last.join(''))a.push(a.shift());
     return a;
   }
+  L.valveMarks=['●','◆','✦'];
+  const cells=Array.from({length:10},(_,i)=>i+1);
+  L.sonarCells=cells;
+  // Leave room between beats for smaller echoes. Slow water has four-cell gaps.
+  const patterns=[];
+  function extend(beats){
+    if(beats.length===4){patterns.push(beats);return;}
+    for(const gap of [2,3]){
+      const next=beats.at(-1)+gap;
+      if(next<=10)extend([...beats,next]);
+    }
+  }
+  cells.forEach(n=>extend([n]));
+  function experiment(last,legacy){
+    if(legacy)return {valve:2,rhythm:[2,4,6,8],noise:[3,9,1,7]};
+    const valve=shuffled([0,1,2].filter(i=>i!==last?.valve))[0];
+    const rhythm=shuffled(patterns.filter(r=>r.join()!==last?.rhythm?.join()))[0];
+    // Disjoint interference leaves exactly four matches across both traces.
+    const noise=shuffled(cells.filter(n=>!rhythm.includes(n))).slice(0,4);
+    return {valve,rhythm,noise};
+  }
+  L.surveyDefaults=()=>experiment(null,true);
   // Alternate four north and four east legs. Each axis covers exactly nine steps.
   function legs(){
     const cuts=[0,...shuffled([1,2,3,4,5,6,7,8]).slice(0,3).sort((a,b)=>a-b),9];
@@ -44,7 +66,7 @@
       numbers[0]=symbols.findIndex((_,n)=>!numbers.includes(n)&&String(n)!==code[0]&&String(n)!==last?.receiverOrder[0]);
     }
     stops.forEach((s,i)=>digits[route[s]]=numbers[i]);
-    return {symbols,order,badges,code,route,digits,receiverOrder:numbers.join(''),receivers:numbers.slice().sort().join('')};
+    return {...experiment(last,legacy),symbols,order,badges,code,route,digits,receiverOrder:numbers.join(''),receivers:numbers.slice().sort().join('')};
   }
   L.startRun=(f,prev)=>{f.chart=create(prev?.chart);f.trail=[90];};
   function guide(chart){
@@ -68,13 +90,13 @@
   }
   L.clues.plan.observation=({facts:f})=>{
     const key=f.chart.symbols.map((s,i)=>s+' '+i).join('   ');
-    return {text:t('Badges and receivers · '+key,'Значки й приймачі · '+key)};
+    return {text:t('Station key · '+key,'Ключ станції · '+key)};
   };
   L.clues.echo.observation=({facts:f})=>{
     const digits=f.chart.receiverOrder.split('').join(' → ');
     return {image:diagram(f.chart),summary:t(digits,digits),
-      text:t('Inlet to vent · '+digits+'. Use Costa’s key in reverse. Find the receiver symbol for each digit.',
-        'Від входу до виходу · '+digits+'. Читайте ключ Кости навпаки. Знайдіть символ приймача для кожної цифри.')};
+      text:t('Inlet to vent · '+digits,
+        'Від входу до виходу · '+digits)};
   };
   L.survey={create,guide,stops,symbol,diagram};
 })();

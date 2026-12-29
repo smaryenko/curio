@@ -17,7 +17,7 @@
 .sheet-body .blueprint p { font: 16px/1.5 system-ui; color:#e4f6ff; }
 .diagram-window { overflow:auto; touch-action:none; overscroll-behavior:contain; width:min(100%, 88dvh); margin-inline:auto; aspect-ratio:1247 / 832; cursor:grab; border-radius:6px; }
 .diagram-page { position:relative; container-type:inline-size; user-select:none; }
-.diagram img { display:block; width:100%; }
+.diagram img { display:block; width:100%; aspect-ratio:1247 / 832; }
 .diagram-page span { position:absolute; transform:translate(-50%,-50%); width:10.7%; background:#154576; color:white; text-align:center; font:bold 1.36cqw/1.15 system-ui; text-transform:uppercase; overflow-wrap:anywhere; }
 .cards .btn.block { margin-top:5px; font-size:13px; padding:6px; }
 /* Both states use the same face and pivot (400,401 in the 800px close-up). */

@@ -14,8 +14,8 @@
   const recipes=[['letter','draft','message'],['lens','chart','viewer']];
 
   const photoId=past=>past?'oldPhoto':'photo';
-  const base={bag:[],dial:'000',diverted:false,setting:0,reading:false,
-    mounted:false,trail:[90],traced:false,program:'',wired:false,tape:false};
+  const base={bag:[],dial:'000',diverted:false,setting:-1,reading:false,
+    courseKnown:false,mounted:false,trail:[90],traced:false,program:'',wired:false,tape:false};
   Object.assign(level.initialFacts,base);
   const items=f=>f.bag;
   const canCombine=(f,id)=>recipes.some(([a,b])=>(id===a||id===b)&&items(f).includes(a)&&items(f).includes(b));
@@ -25,9 +25,11 @@
     if(f.mounted&&['lens','chart','viewer'].includes(id))return true;
     return f.bag.includes(id)||recipes.some(([a,b,c])=>(id===a||id===b)&&f.bag.includes(c));
   }
+  const added=t('Added to inventory','Додано до рюкзака');
   function take(f,id){
-    if(!found(f,id)) f.bag.push(id);
-    return {item:id,message:t('In your backpack · '+names[id].en,'У рюкзаку · '+names[id].uk)};
+    if(found(f,id))return null;
+    f.bag.push(id);
+    return {item:id};
   }
   const act=level.actions;
   function at(key,verb,apply){
@@ -56,7 +58,8 @@
   });
   at('valve','fix',(f,past)=>{
     if(!past||!f.reading||!found(f,'message')) return null;
-    if(f.setting!==2) return {message:t('Water still spills over the locker.','Вода досі заливає схованку.')};
+    if(f.setting<0)return {message:t('Choose the shape named in the letter.','Виберіть фігуру, згадану в листі.')};
+    if(f.setting!==f.chart.valve) return {message:t('Water still spills over the locker.','Вода досі заливає схованку.')};
     f.diverted=true;
     return {message:t('Water now bypasses the locker. Where will the coral grow?','Вода оминає схованку. Де тепер виростуть корали?')};
   });
@@ -69,6 +72,12 @@
     if(f.dial!==f.chart.code)return {message:t('The latch stays shut.','Засув не піддається.')};
     return take(f,'chart');
   });
+  act['reveal-course']=({facts:f})=>{
+    if(f.courseKnown||!f.bag.includes('viewer'))return null;
+    f.courseKnown=true;
+    return {};
+  };
+  const adjacent=(a,b)=>Math.abs(a%10-b%10)+Math.abs(Math.floor(a/10)-Math.floor(b/10))===1;
   at('scope','mount',(f,past)=>{
     if(past||f.mounted||!f.bag.includes('viewer')) return null;
     f.mounted=true;f.bag=f.bag.filter(id=>id!=='viewer');return {};
@@ -77,9 +86,16 @@
     if(past||!f.mounted||f.traced)return null;
     const route=f.chart.route,prev=f.trail.indexOf(i);
     if(prev>=0) f.trail.length=prev+1;
-    else if(i===route[f.trail.length]) f.trail.push(i);
-    else return {message:t('Off the charted course. Count each step from the last turn.','Ви відхилилися від маршруту. Рахуйте кроки від останнього повороту.')};
-    if(f.trail.length===route.length){f.traced=true;return {clues:['echo']};}
+    else if(adjacent(f.trail.at(-1),i))f.trail.push(i);
+    else return null;
+    if(i===route.at(-1)){
+      if(f.trail.length!==route.length||!route.every((n,j)=>n===f.trail[j])){
+        return {message:t('Route mismatch. Tap a lit dot to backtrack or the start to retry.',
+          'Маршрут не збігається. Натисніть освітлену точку, щоб повернутися, або початкову, щоб почати знову.')};
+      }
+      f.traced=true;
+      return {clues:['echo']};
+    }
     return {};
   });
   for(let i=0;i<3;i++) at('node'+i,'arm',(f,past,has)=>{
@@ -95,39 +111,45 @@
   });
   at('tape','recover',(f,past,has)=>{
     if(past||!canRecover(f,has)) return null;
-    f.tape=true;return {clues:['map'],message:t('Chamber map saved. The model needs all nine observations and a fresh current reading.','Карту камер збережено. Моделі потрібні всі дев’ять зачіпок та оновлені дані про течію.')};
+    f.tape=true;return {clues:['map'],message:level.clues.map.title};
   });
-  function complete(key,v){
-    const f=v.inventory;
-    if(key==='photo')return found(f,photoId(v.period==='past'));
-    if(key.startsWith('node')) return f.wired;
-    if(key==='valve') return f.diverted;
-    if(key==='scope') return f.traced;
-    if(key==='tape') return f.tape;
-    return found(f,({locker:'lens',lock:'chart'})[key]||key);
-  }
   level.modelReady=(f,has)=>!f.finished&&f.fastObserved&&level.resolution.unlock.requiredClues.every(has);
-  // One predicate controls hit-testing, keyboard navigation and pulse eligibility.
+  // Observations clear on discovery. Reusable tools stay until their last puzzle.
   level.available=(o,v,has)=>{
     if(o.destination)return true;
     const f=v.inventory,k=o.id,past=v.period==='past';
-    if(k==='current')return f.diverted?!f.fastObserved:!has('flow');
-    if(k==='monitor')return !past&&has('note')&&!has('passive');
-    if(k==='model')return level.modelReady(f,has);
-    if(!keys.includes(k))return !has(k);
-    if(complete(k,v))return false;
-    if(k==='valve')return past&&found(f,'message');
-    if(k==='locker')return !past&&f.diverted;
-    if(k==='scope')return !past&&found(f,'viewer');
-    if(k.startsWith('node'))return past&&canArm(f,has);
-    if(k==='tape')return !past&&canRecover(f,has);
-    return true;
+    if(f.finished)return false;
+    switch(k){
+      case 'photo':return !found(f,photoId(past))&&!found(f,'chart');
+      case 'lock':return !found(f,'chart');
+      case 'letter':
+      case 'draft':return !found(f,k)&&!f.diverted;
+      case 'valve':return past&&!f.diverted&&found(f,'message');
+      case 'locker':return !past&&f.diverted&&!found(f,'lens');
+      case 'plan':return !has('plan')||!found(f,'chart')||!f.wired;
+      case 'scope':return !past&&f.courseKnown&&found(f,'viewer')&&!f.wired;
+      case 'node0':
+      case 'node1':
+      case 'node2':return past&&canArm(f,has)&&!f.wired;
+      case 'monitor':return !past&&has('note')&&!has('passive');
+      case 'tape':return !past&&canRecover(f,has);
+      case 'current':return !has('flow')||(f.diverted&&!f.fastObserved);
+      case 'model':return level.modelReady(f,has);
+      default:return !has(k);
+    }
   };
   for(const o of level.objects)if(!o.destination){
     o.pendingClue=(v,has)=>level.available(o,v,has);
     o.settled=(v,has)=>!level.available(o,v,has);
   }
-  level.inventory={canCombine,canArm,canRecover,keys,names,art,items,take,found,photoId,
+  // Entrances reflect the current period's actionable objects, independent of visits.
+  for(const entrance of level.objects){
+    if(entrance.scene!==level.startScene||!entrance.destination)continue;
+    const inside=level.objects.filter(o=>o.scene===entrance.destination&&!o.destination);
+    entrance.pendingClue=(v,has)=>inside.some(o=>o.periods.includes(v.period)&&o.pendingClue(v,has));
+    entrance.settled=()=>true; // Suppress the default unvisited marker when the room is clear.
+  }
+  level.inventory={adjacent,added,canCombine,canArm,canRecover,keys,names,art,items,take,found,photoId,
     title:t('Inventory','Рюкзак'),
     icon:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 5V3h6v2M5 21V10a7 6 0 0 1 14 0v11ZM8 21v-7h8v7M8 16h8M9 10h6"/></svg>'};
 })();

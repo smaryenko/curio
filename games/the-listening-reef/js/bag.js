@@ -7,6 +7,80 @@
  function pic(root,src){
    const img=el(root,'img','bag-art');img.src=src;img.alt='';return img;
  }
+ // Ten faces around a cylinder. Pulling down brings the next higher digit into view.
+ function wheel(parent,label,initial,change){
+   const slot=el(parent,'div','lock-wheel');
+   slot.tabIndex=0;
+   slot.setAttribute('role','spinbutton');
+   slot.setAttribute('aria-label',label);
+   slot.setAttribute('aria-valuemin','0');
+   slot.setAttribute('aria-valuemax','9');
+   const drum=el(slot,'div','lock-drum');
+   drum.setAttribute('aria-hidden','true');
+   for(let i=0;i<10;i++){
+     const face=el(drum,'span','',String(i));
+     face.style.transform='rotateX('+i*36+'deg) translateZ(var(--radius))';
+   }
+   const digit=n=>((n%10)+10)%10;
+   let position=initial,drag=null,scroll=0,lastWheel=0;
+   function draw(n){
+     drum.style.transform='rotateX('+(-36*n)+'deg)';
+   }
+   function settle(n){
+     const old=digit(position);
+     position=n;
+     slot.classList.remove('dragging');
+     draw(n);
+     slot.setAttribute('aria-valuenow',digit(n));
+     if(digit(n)!==old)change(digit(n));
+   }
+   settle(initial);
+   slot.onpointerdown=e=>{
+     if(drag||e.button!==0)return;
+     e.preventDefault();
+     slot.focus({preventScroll:true});
+     slot.setPointerCapture(e.pointerId);
+     drag={id:e.pointerId,y:e.clientY,step:drum.offsetHeight,moved:false};
+     slot.classList.add('dragging');
+   };
+   slot.onpointermove=e=>{
+     if(e.pointerId!==drag?.id)return;
+     const dy=e.clientY-drag.y;
+     if(Math.abs(dy)>5)drag.moved=true;
+     draw(position+dy/drag.step);
+   };
+   slot.onpointerup=e=>{
+     if(e.pointerId!==drag?.id)return;
+     const dy=e.clientY-drag.y;
+     let steps=Math.round(dy/drag.step);
+     if(!drag.moved&&Math.abs(dy)<=5){
+       const row=(e.clientY-slot.getBoundingClientRect().top)/slot.offsetHeight;
+       steps=row<1/3?1:row>2/3?-1:0;
+     }else if(!steps&&Math.abs(dy)>=12)steps=Math.sign(dy);
+     drag=null;
+     settle(position+steps);
+   };
+   slot.onlostpointercapture=slot.onpointercancel=e=>{
+     if(e.pointerId===drag?.id){drag=null;settle(position);}
+   };
+   slot.addEventListener('wheel',e=>{
+     if(e.ctrlKey||!e.deltaY)return;
+     e.preventDefault();
+     if(drag)return;
+     if(e.timeStamp-lastWheel>160)scroll=0;
+     lastWheel=e.timeStamp;
+     scroll+=e.deltaMode?Math.sign(e.deltaY)*48:e.deltaY;
+     if(Math.abs(scroll)>=48){settle(position-Math.sign(scroll));scroll=0;}
+   },{passive:false});
+   slot.onkeydown=e=>{
+     if(drag)return;
+     const step={ArrowUp:1,ArrowDown:-1,Home:-digit(position),End:9-digit(position)}[e.key];
+     if(step!==undefined)settle(position+step);
+     else if(/^[0-9]$/.test(e.key))settle(position+((Number(e.key)-digit(position)+15)%10)-5);
+     else return;
+     e.preventDefault();
+   };
+ }
  function course(parent,f){
    const box=el(parent,'div','chart-course');
    el(box,'small','',tr('Chart · steps from the lower left','Карта · кроки знизу ліворуч'));
@@ -22,7 +96,7 @@
    line.setAttribute('points',f.trail.map(i=>[5+i%10*10,5+Math.floor(i/10)*10].join(',')).join(' '));
    svg.append(line);
    for(let i=0;i<100;i++){
-     const stop=stops.includes(route.indexOf(i)), active=f.trail.includes(i);
+     const stop=f.traced&&stops.includes(route.indexOf(i)), active=f.trail.includes(i);
      const b=el(board,'button',active?'lit':'',String(digits[i]));
      b.classList.toggle('checkpoint',stop);
      b.classList.toggle('head',i===f.trail.at(-1));
@@ -32,10 +106,11 @@
      b.setAttribute('aria-label',tr('Row ','Рядок ')+(Math.floor(i/10)+1)+tr(', column ',', стовпець ')+(i%10+1)+' · '+digits[i]+(stop?tr(' · ring',' · кільце'):''));
      if(!f.traced)b.onclick=()=>run(b.dataset.id);
    }
-   const readout=stops.map(i=>i<f.trail.length?digits[route[i]]:'–').join(' → ');
+   const readout=stops.map(i=>f.traced?digits[route[i]]:'–').join(' → ');
    el(root,'div','reef-cable',readout);
  }
- L.journalDetail=(body,{facts:f})=>{
+ L.journalDetail=(body,{facts:f},has)=>{
+   L.recordingReview(body,f,has);
    if(!f.traced)return;
    const details=el(body,'details','reef-route');
    el(details,'summary','',tr('Survey route','Маршрут дослідження')+' · '+f.chart.receiverOrder.split('').join(' → '));
@@ -59,8 +134,6 @@
      function run(id){
        const r=dispatch(id);
        if(!r)return;
-       if(id.startsWith('scope-step')&&r.message){live.textContent=T(r.message);return;}
-       if(r.item&&key!=='inventory') return LM.ui.sheets.close();
        live.textContent=T(r.message)||(r.fresh?.length?T(L.clues[r.fresh[0]].title):'');
        if(r.item){selected=r.item;combine=false;}
        render();
@@ -87,7 +160,7 @@
            back.setAttribute('aria-label',tr('Seawater has washed the writing away.','Морська вода розмила напис.'));
          }else{
            const positions=[tr('Left','Ліворуч'),tr('Centre','Центр'),tr('Right','Праворуч')];
-           back.textContent=tr('Lab · Chart drawer','Лабораторія · Шухляда з картою')+'\n'+f.chart.order.map(i=>positions[i]).join(' → ');
+           back.textContent=tr('Past lab · Right drawer','Минуле · Лабораторія\nПрава шухляда')+'\n'+f.chart.order.map(i=>positions[i]).join(' → ');
          }
          back.setAttribute('aria-hidden','true');
          const turn=btn(tr('Turn over','Перевернути'),()=>{
@@ -99,13 +172,26 @@
          turn.setAttribute('aria-pressed','false');
          return;
        }
+       if(id==='chart'||id==='lens'){
+         pic(root,I.art[id]);
+         if(I.canCombine(f,id))say(
+           'The lens fits the rim of the chart. Together they could reveal the faded route. You can combine them in the backpack.',
+           'Лінза точно підходить до оправи карти. Крізь неї можна буде розгледіти вицвілий маршрут. Поєднайте їх у рюкзаку.');
+         else if(id==='chart')say(
+           'The route fades halfway across the chart. An empty circular mount bears the words “Polarizing lens”.',
+           'На півдорозі лінія маршруту зникає. На порожній круглій оправі написано «Поляризаційна лінза».');
+         else say(
+           'The inscription on the lens reads “For reading the survey chart”. Where did the crew keep their charts?',
+           'На лінзі написано «Для читання карти експедиції». Де команда зберігала карти?');
+         return;
+       }
        if(!['draft','letter','message'].includes(id)){pic(root,I.art[id]);return;}
        const a=id!=='letter',b=id!=='draft';
        const holder=el(root,'div','letter-sheet');
        const paper=el(holder,'div','bag-paper');
        paper.style.backgroundImage='url('+I.art[id]+')';
        el(paper,'strong','',T(I.names[id]));
-       el(paper,'p','',tr('Before the coral takes hold, '+(a?'turn the red valve':'________')+' toward '+(b?'the star':'________')+'.','Поки корали не розрослися, '+(a?'поверніть червоний клапан':'________')+' до '+(b?'зірки':'________')+'.'));
+       el(paper,'p','',tr('Before the coral takes hold, '+(a?'turn the red valve':'________')+' toward '+(b?['the circle','the diamond','the star'][f.chart.valve]:'________')+'.','Поки корали не розрослися, '+(a?'поверніть червоний клапан':'________')+' до '+(b?['кола','ромба','зірки'][f.chart.valve]:'________')+'.'));
        el(paper,'p','',tr((b?'The lens':'________')+' is in '+(a?'the reef locker.':'________.'),(b?'Лінза':'________')+' лежить '+(a?'у підводній схованці.':'________.')));
      }
      function render(){
@@ -126,19 +212,21 @@
            if(I.canCombine(f,selected))btn(combine?tr('Cancel','Скасувати'):tr('Combine','Поєднати'),()=>{combine=!combine;render();});
            item(selected);
            if(selected==='cartridge'){
-             L.showRecording(root);
+             L.showRecording(root,f);
              if(L.modelReady(f,has))say('Fits the model on the laboratory bench.','Підходить до моделі на столі в лабораторії.');
              else say('The model needs all nine observations, including the current after diversion.','Моделі потрібні всі дев’ять зачіпок, включно з течією після повороту клапана.');
            }
-           if(selected==='chart')say('The fine lines fade out. A polarizing lens could reveal them.','Тонкі лінії зникають. Поляризаційна лінза допоможе їх побачити.');
            if(selected==='viewer'){
+             if(!f.courseKnown)return btn(tr('Reveal the route through the lens','Роздивитися маршрут крізь лінзу'),'reveal-course',root,true);
              course(root,f);
              say('Fits the gallery window.','Підходить до вікна галереї.');
            }
            if(selected==='message'&&!f.diverted)say('Use at the platform valve in the past.','Застосуйте біля клапана на платформі в минулому.');
          }
-       }else if(['photo','draft','letter'].includes(key)){
-         item(key==='photo'?I.photoId(past):key);btn(tr('Take','Взяти'),key+'-take');
+       }else if(['photo','draft','letter','locker'].includes(key)){
+         const id=key==='photo'?I.photoId(past):key==='locker'?'lens':key;
+         if(!owns(id))dispatch(key+'-take');
+         item((key==='draft'||key==='letter')&&owns('message')?'message':id);
        }else if(key==='valve'){
          pic(root,L.plates.valve);
          if(f.diverted)return say('Water flows around the locker.','Вода оминає схованку.');
@@ -147,39 +235,31 @@
          if(!f.reading)return btn(tr('Use restored letter','Застосувати відновлений лист'),'valve-read');
          item('message');
          const row=el(root,'div','reef-row');
-         ['●','◆','✦'].forEach((v,i)=>btn(v,'valve-set'+i,row,f.setting===i));
+         L.valveMarks.forEach((v,i)=>btn(v,'valve-set'+i,row,f.setting===i));
          btn(tr('Set valve','Зафіксувати клапан'),'valve-fix');
-       }else if(key==='locker'){
-         pic(root,L.plates[past||f.diverted?'locker-exposed':'locker-covered']);
-         if(past)return say('The crew will store the lens here after the expedition.','Після експедиції команда залишить тут лінзу.');
-         if(!f.diverted)return say('Coral has grown across the latch.','Корали закрили засув.');
-         if(!owns('lens'))btn(tr('Take polarizing lens','Взяти поляризаційну лінзу'),'locker-take');
        }else if(key==='lock'){
+         if(owns('chart'))return item('chart');
          const dials=el(root,'div','drawer-dials');
          for(let i=0;i<3;i++){
-           const dial=el(dials,'select');
-           dial.setAttribute('aria-label',tr('Dial ','Диск ')+(i+1));
-           for(let n=0;n<10;n++)dial.add(new Option(String(n),String(n)));
-           dial.value=f.dial[i];
-           dial.onchange=()=>{
-             dispatch('lock-dial'+i+'-'+dial.value);
+           wheel(dials,tr('Dial ','Диск ')+(i+1),Number(f.dial[i]),n=>{
+             dispatch('lock-dial'+i+'-'+n);
              live.textContent='';
-           };
+           });
          }
          btn(tr('Open','Відкрити'),'lock-open',root,true);
        }else if(key==='scope'){
          if(!f.mounted){item('viewer');course(root,f);return btn(tr('Fit viewer','Встановити прилад'),'scope-mount');}
-         if(!f.traced)say('Follow the chart one dot at a time. Tap a lit dot to go back. Read the three gold rings in order.',
-           'Рухайтеся за картою по одній точці. Натисніть освітлену точку, щоб повернутися. Прочитайте цифри в трьох золотих кільцях за порядком.');
+         if(!f.traced)say('Follow the chart one dot at a time. Tap a lit dot to go back. Finish the route to reveal three gold rings.',
+           'Рухайтеся за картою по одній точці. Натисніть освітлену точку, щоб повернутися. Завершіть маршрут, щоб побачити три золоті кільця.');
          maze(root,f,run);
-         if(f.traced)say('Route saved in the logbook. Use Costa’s key to turn each digit into a receiver symbol.',
-           'Маршрут збережено в журналі. За ключем Кости знайдіть символ приймача для кожної цифри.');
+         if(f.traced)say('Route saved in the logbook.',
+           'Маршрут збережено в журналі.');
        }else if(key.startsWith('node')){
          if(f.tape)return say('Survey loaded into the laboratory model.','Дані експедиції завантажено в лабораторну модель.');
          if(f.wired)return say('Survey recorded. The gallery holds the tape in the present.','Запис зроблено. Стрічка зберігається в галереї сьогодні.');
          if(!past)return say('The original survey switches are sealed.','Перемикачі експедиції опломбовано.');
          if(!f.traced)return say('The survey route can be traced at the gallery window in the present.','Маршрут експедиції можна простежити на вікні галереї в сьогоденні.');
-         if(!I.canArm(f,has))return say('The receivers have symbols, but the route has digits. Costa kept the key in the old laboratory’s wall cabinet.','На приймачах символи, а на маршруті цифри. Коста зберігала ключ у настінній шафці лабораторії в минулому.');
+         if(!I.canArm(f,has))return say('The receiver is offline.','Приймач вимкнено.');
          el(root,'div','reef-cable',f.program.split('').map(n=>f.chart.symbols[n]).join(' → '));
          if(f.aligned[+key.slice(-1)])return say('Signal held. The other receivers are still waiting.','Сигнал утримується. Решта приймачів чекають на активацію.');
          btn(tr('Arm ','Активувати ')+L.survey.symbol(f.chart,+key.slice(-1)),key+'-arm');
@@ -187,7 +267,8 @@
          if(!f.wired)return say('Blank tape. The old platform array never completed its survey.','Стрічка порожня. Приймачі платформи не завершили дослідження в минулому.');
          if(!f.tape&&!I.canRecover(f,has))return say('The survey uses Costa’s key from the laboratory wall cabinet during the expedition.','Для розшифрування запису потрібен ключ Кости з настінної шафки в лабораторії часів експедиції.');
          if(!f.tape)return btn(tr('Recover historical survey','Відновити запис експедиції'),'tape-recover');
-         pic(root,L.clues.map.image);say('The survey shows an open passage connecting all three chambers. The map is loaded into the reef model.','Відкритий прохід сполучає всі три камери. Карту завантажено в модель рифу.');
+         pic(root,L.clues.map.image);
+         el(root,'p','',T(L.clues.map.text));
        }
      }
      root.onpointerdown=e=>{

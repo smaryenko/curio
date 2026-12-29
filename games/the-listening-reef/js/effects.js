@@ -5,7 +5,7 @@
     ['current','Channel flow'],['shimmer','Water around fish'],['shoal','Marine life'],['plankton','Suspended particles'],['array','Instrument light']];
   const tau=Math.PI*2, {sin,cos}=Math;
   const clamp=x=>Math.min(1,Math.max(0,x));
-  const ease=x=>clamp(x)**2*(3-2*clamp(x));
+  const ease=x=>{const k=clamp(x);return k*k*(3-2*k);};
   const wrap=x=>x-Math.floor(x);
   const seed=i=>wrap(sin(i*12.9898+41.6)*43758.5453);
   const panes=new Path2D(
@@ -205,22 +205,38 @@
     c.fillText(label,0,1);c.restore();
   }
   // The valve flange sits against the right edge of the pier post.
-  // Cache a softened, water-coloured sprite so zooming matches the plate detail.
-  let valveSprite;
+  // Match the plate's detail and underwater light once per equipment sprite.
+  const equipment=new WeakMap();
+  function submerged(img,valve=false,covered=false){
+    if(equipment.has(img))return equipment.get(img);
+    const size=valve?132:260;
+    const ctx=surface(size,size);
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(img,0,0,size,size);
+    // Keep the red wheel identifiable. Mute the stronger brass on the locker.
+    ctx.save();
+    ctx.globalCompositeOperation='saturation';
+    // The present-day coral needs the same colour range as the surrounding reef.
+    ctx.fillStyle=covered?'rgba(128,128,128,.06)':valve?'rgba(128,128,128,.12)':'rgba(128,128,128,.45)';
+    ctx.fillRect(0,0,size,size);
+    ctx.restore();
+    // The valve rotates clockwise on the pier, so its left edge faces the light.
+    const light=ctx.createLinearGradient(0,0,valve?size:0,valve?0:size);
+    light.addColorStop(0,'rgba(182,217,214,.21)');
+    light.addColorStop(.5,'rgba(77,127,137,.16)');
+    light.addColorStop(1,'rgba(21,51,63,.29)');
+    ctx.globalAlpha=covered ? .28 : valve ? .58 : 1;
+    ctx.fillStyle=light;
+    ctx.fillRect(0,0,size,size);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation='destination-in';
+    ctx.drawImage(img,0,0,size,size);
+    equipment.set(img,ctx.canvas);
+    return ctx.canvas;
+  }
   function drawValve(c,img,fade){
     if(!img?.naturalWidth)return;
-    if(!valveSprite){
-      const ctx=surface(148,148);
-      ctx.imageSmoothingQuality='high';
-      ctx.drawImage(img,0,0,148,148);
-      ctx.globalCompositeOperation='source-atop';
-      const tint=ctx.createLinearGradient(0,0,0,148);
-      tint.addColorStop(0,'rgba(100,166,181,.28)');
-      tint.addColorStop(.52,'rgba(65,118,136,.39)');
-      tint.addColorStop(1,'rgba(22,58,74,.48)');
-      ctx.fillStyle=tint;ctx.fillRect(0,0,148,148);
-      valveSprite=ctx.canvas;
-    }
+    const valveSprite=submerged(img,true);
     c.save();c.globalAlpha=fade;
     // The post ends at x=169. The sprite base sits 13.6 units below its centre.
     c.translate(182,185);c.rotate(Math.PI/2);
@@ -228,10 +244,45 @@
     c.fillRect(-16,12,32,3);
     c.drawImage(valveSprite,-19,-19,38,38);c.restore();
   }
+  // Blend premultiplied colours in isolation so overlapping metal stays opaque.
+  const blend=surface(260,260);
+  let fromCover=0,toCover=0,coverStart=-1000;
+  function coverAt(time){
+    return fromCover+(toCover-fromCover)*ease((time-coverStart)/650);
+  }
+  function drawLocker(c,images,cover,opacity){
+    const bare=images['locker-exposed'],reef=images['locker-covered'];
+    if(!bare?.naturalWidth||!reef?.naturalWidth)return;
+    const exposed=submerged(bare),covered=submerged(reef,false,true);
+    let sprite=cover<.5?exposed:covered;
+    if(cover>0&&cover<1){
+      blend.clearRect(0,0,260,260);
+      blend.save();
+      blend.globalAlpha=1-cover;
+      blend.drawImage(exposed,0,0);
+      blend.globalCompositeOperation='lighter';
+      blend.globalAlpha=cover;
+      blend.drawImage(covered,0,0);
+      blend.restore();
+      sprite=blend.canvas;
+    }
+    c.save();c.globalAlpha=opacity;
+    c.shadowColor='rgba(0,15,22,.58)';c.shadowBlur=5;c.shadowOffsetY=3;
+    c.drawImage(sprite,307.5,162.5,81,81);c.restore();
+  }
   let previous,transition=-1000,changed=[-1000,-1000,-1000];
   function onView(v,instant){
     const now=performance.now();
-    if(!instant&&previous&&previous.plate!==v.plate) transition=now;
+    const entering=!previous||previous.scene!==v.scene;
+    if(entering||instant)transition=instant?-1000:now;
+    if(v.scene==='platform'){
+      const target=v.period==='present'&&!v.diverted?1:0;
+      if(entering||instant||target!==toCover){
+        fromCover=entering||instant?target:coverAt(now);
+        toCover=target;
+        coverStart=now;
+      }
+    }
     if(previous) v.aligned.forEach((value,i)=>{if(value!==previous.aligned[i])changed[i]=now;});
     previous=v;
   }
@@ -247,18 +298,11 @@
     shoal(c,scene,t,amount('shoal'));
     drift(c,t,amount('plankton'));c.restore();
     const f=s.facts;
-    function prop(asset,x,y,w,h,angle=0){
-      const img=fx.images[asset];
-      if(!img?.naturalWidth)return;
-      c.save();c.globalAlpha=fade;c.translate(x,y);c.rotate(angle);
-      c.shadowColor='rgba(0,15,22,.58)';c.shadowBlur=5;c.shadowOffsetY=3;
-      c.drawImage(img,-w/2,-h/2,w,h);c.restore();
-    }
     if(scene==='gallery'){
       // Pin the print to the sloping steel fascia. The desk papers and lab
       // notebook already belong to the plates and hold the removable letters.
       const print=fx.images.team;
-      if(!f.bag.includes(level.inventory.photoId(past))&&print?.naturalWidth){
+      if(s.objects?.some(o=>o.id==='photo')&&print?.naturalWidth){
         c.save();c.globalAlpha=fade;
         c.transform(1,.125,.02,1,307,184);
         c.fillStyle='rgba(2,12,17,.6)';c.fillRect(-14.6,-8.6,30,19.5);
@@ -274,7 +318,7 @@
     if(scene==='platform'){
       channel(c,t,!v.diverted,amount('current'));
       drawValve(c,fx.images.valve,fade);
-      prop(past||v.diverted?'locker-exposed':'locker-covered',348,203,81,81);
+      drawLocker(c,fx.images,still?toCover:coverAt(time),fade);
       shrimp(c,t,amount('shoal'));
       [[174,93],[235,181],[423,162]].forEach(([x,y],i)=>{
         const locked=v.aligned[i],k=locked?(still?1:ease((time-changed[i])/760)):0;

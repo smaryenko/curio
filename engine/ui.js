@@ -212,7 +212,7 @@ window.LM = window.LM || {};
       setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 320);
     }
 
-    /* opts: { kind, title, text, onClick, ms, key } — `key` replaces a toast with the same key */
+    /* opts: { kind, icon, title, text, onClick, ms, key } — `key` replaces a toast with the same key */
     return function toast(opts) {
       if (typeof opts === 'string') opts = { text: opts };
       var kind = opts.kind || 'info';
@@ -222,7 +222,7 @@ window.LM = window.LM || {};
       }
       var t = el('div', { class: 'toast glass ' + kind });
       if (opts.key) t.dataset.key = opts.key;
-      t.innerHTML = '<span class="ti">' + icon(KIND_ICON[kind] || 'info') + '</span>';
+      t.innerHTML = '<span class="ti">' + (opts.icon || icon(KIND_ICON[kind] || 'info')) + '</span>';
       var tt = el('div', { class: 'tt' });
       if (opts.title) tt.appendChild(el('b', null, opts.title));
       tt.appendChild(document.createTextNode(opts.text || ''));

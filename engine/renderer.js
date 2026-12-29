@@ -491,20 +491,26 @@ LM.createRenderer = function (canvas, level, images) {
         var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600);
         var u = 1 / scale();
         var R = coarse ? 7.5 : 6, grow = coarse ? 3 : 2.5;
+        if (o.highContrastMarker) { R += 3; grow += 1; }
         // A labelled badge supplies its own centre. Keep the discovery ring outside it.
         if (o.markerRadius) R = o.markerRadius / u + 3;
         var x = o.dot[0], y = o.dot[1];
         ctx.save();
-        // soft dark backing so the ring reads on bright and busy areas
-        ctx.lineWidth = (coarse ? 4 : 3) * u;
-        ctx.strokeStyle = 'rgba(10,12,24,' + (coarse ? 0.35 : 0.25) + ')';
-        ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2); ctx.stroke();
-        // ring
-        ctx.lineWidth = (coarse ? 2 : 1.6) * u;
-        ctx.strokeStyle = 'rgba(245,248,255,' + (0.6 + 0.35 * pulse) + ')';
-        ctx.shadowColor = 'rgba(200,215,255,0.8)';
-        ctx.shadowBlur = (coarse ? 6 : 4) * dpr; // shadowBlur ignores the transform: device px
-        ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2); ctx.stroke();
+        // Keep a dark edge on both sides of the ring, even at minimum pulse.
+        var edge = 'rgba(7,17,32,0.82)';
+        var ringWidth = coarse ? 2 : 1.6;
+        ctx.beginPath(); ctx.arc(x, y, (R + pulse * grow) * u, 0, Math.PI * 2);
+        if (o.highContrastMarker) {
+          ctx.fillStyle = 'rgba(5,20,32,.78)';
+          ctx.fill();
+          ringWidth += .6;
+        }
+        ctx.lineWidth = (ringWidth + 2.6) * u;
+        ctx.strokeStyle = edge;
+        ctx.stroke();
+        ctx.lineWidth = ringWidth * u;
+        ctx.strokeStyle = 'rgba(245,248,255,' + (0.82 + 0.18 * pulse) + ')';
+        ctx.stroke();
         // expanding ripple on touch screens, fading as it grows
         if (coarse && !reduceMotion) {
           var ph = (t / 1600) % 1;
@@ -516,8 +522,12 @@ LM.createRenderer = function (canvas, level, images) {
         if (o.markerRadius) { ctx.restore(); return; }
         // centre dot
         ctx.shadowBlur = 0;
-        ctx.fillStyle = 'rgba(245,248,255,0.85)';
-        ctx.beginPath(); ctx.arc(x, y, (coarse ? 2.2 : 1.8) * u, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, y, (coarse ? 2.2 : 1.8) * u, 0, Math.PI * 2);
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 2.4 * u;
+        ctx.stroke();
+        ctx.fillStyle = '#f5f8ff';
+        ctx.fill();
         ctx.restore();
       }
     });
