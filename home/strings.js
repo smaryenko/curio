@@ -8,6 +8,8 @@ LM.i18n.strings({
   footer: { en: 'Curio · little mysteries', uk: 'Curio · маленькі таємниці' },
   language: { en: 'Language', uk: 'Мова' },
   play: { en: 'Play →', uk: 'Грати →' },
+  cardInfo: { en: 'About {title}', uk: 'Про гру «{title}»' },
+  cardFront: { en: 'Show cover of {title}', uk: 'Показати обкладинку гри «{title}»' },
   about: { en: 'About Curio', uk: 'Про Curio' },
   author: { en: 'Created by Stanislav Maryenko', uk: 'Автор — Станіслав Мар’єнко' },
   guide: { en: 'Difficulty and play time', uk: 'Складність і тривалість гри' },

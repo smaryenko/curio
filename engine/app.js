@@ -18,17 +18,19 @@
   world.setClueSource(puzzle.hasClue);
   var timers = [];
   var PREFS_KEY = 'lm.prefs'; // player options shared by all games
-  var prefs = Object.assign({ showOutlines: false }, LM.store.load(PREFS_KEY) || {});
+  var prefs = Object.assign({ showOutlines: false, disablePulseMarkers: false }, LM.store.load(PREFS_KEY) || {});
   var renderer, input, watching;
-  if (level.audio && prefs.sound === true) level.audio.setEnabled(true);
 
   /* ---------- persistence ---------- */
   function save() { LM.store.save(SAVE_KEY, { world: world.serialize(), puzzle: puzzle.serialize() }); }
   function restore() {
     var d = LM.store.load(SAVE_KEY);
     if (d) {
+      if (level.legacySave && level.legacySave(d.world.facts) && !LM.store.load(SAVE_KEY + '.preInventory')) {
+        LM.store.save(SAVE_KEY + '.preInventory', d);
+      }
       world.load(d.world); puzzle.load(d.puzzle);
-      if (level.migrate) level.migrate(world.state().facts, puzzle.state().clues);
+      if (level.migrate) level.migrate(world.state().facts, puzzle.state().clues, puzzle.state());
     }
     return !!d;
   }
@@ -119,6 +121,11 @@
       $('time-b').setAttribute('aria-checked', String(onB));
       $('time-a').tabIndex = onB ? -1 : 0;
       $('time-b').tabIndex = onB ? 0 : -1;
+    }
+    if (level.inventory) {
+      var count = level.inventory.items(world.state().facts).length;
+      $('inventory-count').textContent = count;
+      $('inventory-count').hidden = !count;
     }
     // Journal badge
     var n = puzzle.state().clues.length, badge = $('clue-count');
@@ -369,6 +376,7 @@
   // Card fields for a clue, translated for display.
   function clueCard(id, extra) {
     var c = level.clues[id];
+    if (c.observation) c = Object.assign({}, c, c.observation(world.state()));
     return Object.assign({ key: id, title: T(c.title), summary: T(c.summary), text: T(c.text), image: c.image, tag: tagFor(c) }, extra);
   }
 
@@ -399,6 +407,7 @@
         }
         var space = el('div', { class: 'journal-grid' });
         space.appendChild(grid);
+        if (level.journalDetail) level.journalDetail(body,world.state());
         body.appendChild(space);
         body.appendChild(el('p', { class: 'muted small' }, T('journalFound', { a: ids.length, b: all.length })));
       }
@@ -406,10 +415,12 @@
   }
 
   function openHints(onTop) {
+    var depth = 0;
     sheets[onTop === true ? 'push' : 'open']({
       eyebrow: T('hints'), title: T('needNudge'), solid: true,
       render: function (body) {
-        var hs = puzzle.hints();
+        var contextual = level.contextHints && level.contextHints(world.state(), puzzle.hasClue);
+        var hs = contextual ? contextual.slice(0,depth) : puzzle.hints();
         if (!hs.length) body.appendChild(el('p', { class: 'muted' }, T('hintsIntro')));
         hs.forEach(function (h, i) {
           var d = el('div', { class: 'hint' });
@@ -418,8 +429,8 @@
           body.appendChild(d);
         });
         var row = el('div', { class: 'actions' });
-        if (puzzle.hasMoreHints()) {
-          row.appendChild(btn(T(hs.length ? 'strongerHint' : 'showHint'), 'primary block', function () { puzzle.nextHint(); save(); sheets.refresh(); }));
+        if (contextual ? depth < contextual.length : puzzle.hasMoreHints()) {
+          row.appendChild(btn(T(hs.length ? 'strongerHint' : 'showHint'), 'primary block', function () { if (contextual) depth++; else { puzzle.nextHint(); save(); } sheets.refresh(); }));
         } else body.appendChild(el('p', { class: 'muted small' }, T('allHints')));
         body.appendChild(row);
       }
@@ -555,30 +566,21 @@
         body.appendChild(el('p', { class: 'muted' }, T('menuHelp')));
         if (puzzle.state().solved) body.appendChild(el('div', { class: 'feedback good' }, T('solvedWith', { x: T(level.resolution.explanation) })));
         // Options (shared by all games).
-        var opt = el('label', { class: 'option' });
-        var cb = el('input', { type: 'checkbox', role: 'switch' });
-        cb.checked = !!prefs.showOutlines;
-        cb.addEventListener('change', function () {
-          prefs.showOutlines = cb.checked;
-          LM.store.save(PREFS_KEY, prefs);
-          renderer.setShowOutlines(prefs.showOutlines);
-        });
-        opt.appendChild(el('span', null, T('showOutlines')));
-        opt.appendChild(cb);
-        body.appendChild(opt);
-        if (level.audio) {
-          var sound = el('label', { class: 'option' });
-          var toggle = el('input', { type: 'checkbox', role: 'switch' });
-          toggle.checked = prefs.sound === true;
-          toggle.addEventListener('change', function () {
-            prefs.sound = toggle.checked;
+        function addOption(key, onChange) {
+          var opt = el('label', { class: 'option' });
+          var cb = el('input', { type: 'checkbox', role: 'switch' });
+          cb.checked = !!prefs[key];
+          cb.addEventListener('change', function () {
+            prefs[key] = cb.checked;
             LM.store.save(PREFS_KEY, prefs);
-            level.audio.setEnabled(prefs.sound);
+            if (onChange) onChange(cb.checked);
           });
-          sound.appendChild(el('span', null, T(level.audio.label)));
-          sound.appendChild(toggle);
-          body.appendChild(sound);
+          opt.appendChild(el('span', null, T(key)));
+          opt.appendChild(cb);
+          body.appendChild(opt);
         }
+        addOption('showOutlines', function (enabled) { renderer.setShowOutlines(enabled); });
+        addOption('disablePulseMarkers');
         var row = el('div', { class: 'actions' });
         row.appendChild(btn(T('resetLevel'), 'danger block', confirmReset));
         body.appendChild(row);
@@ -600,7 +602,7 @@
     if (!window.confirm(T('resetConfirm'))) return;
     sheets.dismiss();
     clearTimers();
-    world.reset(); puzzle.reset();
+    world.reset(); puzzle.reset(); journalFlips = {};
     LM.store.clear(SAVE_KEY);
     renderer.resetCamera();
     unlockedShown = null;
@@ -670,6 +672,13 @@
     $('time').style.display = 'none';
     $('time').nextElementSibling.style.display = 'none';
   }
+  if (level.inventory) {
+    var bag = el('button', { type:'button', id:'btn-inventory', class:'icon-btn',
+      'aria-label':T(level.inventory.title), title:T(level.inventory.title), html:level.inventory.icon,
+      on:function () { openCloseup('inventory'); } });
+    bag.appendChild(el('span', { id:'inventory-count', class:'badge', hidden:true }));
+    $('btn-journal').before(bag);
+  }
   $('btn-journal').addEventListener('click', openJournal);
   $('btn-hint').addEventListener('click', openHints);
   $('btn-explain').addEventListener('click', function () { this.classList.remove('attn'); openAnswer(); });
@@ -690,13 +699,13 @@
     renderer.setSources(function () {
       return Object.assign({}, world.state(), { view: world.view(), objects: world.objectsHere() });
     }, function (id) {
-      // o.settled(view): nothing left to do with this object here, so it never shows a marker.
+      if (prefs.disablePulseMarkers || sheets.isOpen()) return true;
+      // o.settled(view, hasClue): nothing left to do with this object here, so it never shows a marker.
       var o = level.objects.filter(function (x) { return x.id === id; })[0];
-      if (sheets.isOpen()) return true; // Hide scene pulses behind dialogs.
       // A time-limited, undiscovered clue can still be collected after solving.
       if (o && o.pendingClue && o.pendingClue(world.view(), puzzle.hasClue)) return false;
       if (puzzle.state().solved) return true;
-      if (o && o.settled && o.settled(world.view())) return true;
+      if (o && o.settled && o.settled(world.view(), puzzle.hasClue)) return true;
       return puzzle.isSeen(seenKey(id));
     });
 

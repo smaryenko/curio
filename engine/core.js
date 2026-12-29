@@ -15,7 +15,9 @@ window.LM = window.LM || {};
     var transient = level.transient || {};
     function resetTransient() { Object.assign(s, clone(transient)); }
     function init() {
+      var previous = s && s.facts;
       s = { period: level.startPeriod, facts: clone(level.initialFacts) };
+      if (level.startRun) level.startRun(s.facts, previous);
       if (level.scenes) s.scene = level.startScene;
       resetTransient();
     }
@@ -55,7 +57,7 @@ window.LM = window.LM || {};
         var v = this.view();
         return level.objects.filter(function (o) {
           // o.busy(state): true while a scripted moment plays; the object can't be tapped until it ends.
-          return (!o.scene || o.scene === s.scene) && o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!o.busy || !o.busy(s));
+          return (!o.scene || o.scene === s.scene) && o.periods.indexOf(s.period) >= 0 && (!o.when || o.when(v)) && (!level.available || level.available(o, v, hasClue)) && (!o.busy || !o.busy(s));
         }).map(function (o) {
           // o.place(view) may return { dot, shape } when the object looks different in some plates.
           var p = o.place && o.place(v);

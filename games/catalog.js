@@ -4,6 +4,8 @@ window.LM = window.LM || {};
 LM.catalog = [
   {
     id: 'lantern-in-the-wind',
+    description: { en: 'A lantern at a quiet shrine keeps going dark. What changed since the caretaker’s last visit?', uk: 'Біля святилища раз у раз гасне ліхтар. Що змінилося з останнього візиту доглядача?' },
+    feature: { en: 'Start here to learn how to compare two moments in time and piece together clues in your logbook.', uk: 'Почніть із цієї історії, щоб навчитися порівнювати минуле й сьогодення та зіставляти знахідки в журналі.' },
     title: { en: "The Caretaker's Lantern", uk: 'Ліхтар доглядача' },
     prompt: { en: 'Why does the shrine lantern keep going out?', uk: 'Чому ліхтар біля святилища постійно гасне?' },
     path: 'games/lantern-in-the-wind/index.html',
@@ -12,6 +14,8 @@ LM.catalog = [
   },
   {
     id: 'thirteenth-chime',
+    description: { en: 'At midnight the tower clock strikes twelve, pauses, then strikes again. The square goes dark.', uk: 'Опівночі годинник на вежі б’є дванадцять разів. Пауза, ще один удар — і площа поринає в темряву.' },
+    feature: { en: 'A trickier question of timing. Trace the order of events to find what links the clock and the lights.', uk: 'Тут важить кожна мить. Відтворіть послідовність подій, щоб знайти зв’язок між годинником і ліхтарями.' },
     title: { en: 'The Thirteenth Chime', uk: 'Тринадцятий удар' },
     prompt: { en: 'Why does the clock strike thirteen and the square go dark?', uk: 'Чому годинник б’є тринадцять разів, а площа поринає в темряву?' },
     path: 'games/thirteenth-chime/index.html',
@@ -20,10 +24,22 @@ LM.catalog = [
   },
   {
     id: 'the-last-transmission',
+    description: { en: 'Years after the crew cut the power and left, ECHO-4 is sending a signal again.', uk: 'Екіпаж знеструмив «ЕХО-4» і покинув станцію багато років тому. Тепер вона знову подає сигнал.' },
+    feature: { en: 'Stay in the present. Each device holds a clue to the next, and solving the last one gives you the answer.', uk: 'Усе відбувається в сьогоденні. Кожен прилад дає підказку до наступного, а остання головоломка розкриває таємницю.' },
     title: { en: 'The Last Transmission', uk: 'Остання передача' },
     prompt: { en: 'Why is ECHO-4 still transmitting?', uk: 'Чому «ЕХО-4» досі веде передачу?' },
     path: 'games/the-last-transmission/index.html',
     thumbnail: 'games/the-last-transmission/assets/station-v3.png',
     difficulty: 1
+  },
+  {
+    id: 'the-listening-reef',
+    description: { en: 'Deep below the surface, a reef seems to answer every pulse from the observatory.', uk: 'У морських глибинах риф ніби відповідає на кожен імпульс обсерваторії.' },
+    feature: { en: 'Your new backpack travels through time. Combine finds from different eras to solve puzzles more intricate than those in the first three mysteries.', uk: 'Тепер у вас є рюкзак, що мандрує в часі. Поєднуйте знахідки з різних епох, щоб розв’язати складніші головоломки, ніж у перших трьох історіях.' },
+    title: { en: 'The Listening Reef', uk: 'Риф, що слухає' },
+    prompt: { en: 'Why does the reef seem to answer the station?', uk: 'Чому здається, що риф відповідає станції?' },
+    path: 'games/the-listening-reef/index.html',
+    thumbnail: 'games/the-listening-reef/assets/station-present.jpg',
+    difficulty: 2
   }
 ];

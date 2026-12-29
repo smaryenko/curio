@@ -13,7 +13,7 @@ LM.createRenderer = function (canvas, level, images) {
   var cam = { zoom: 1, cx: crop[0] + crop[2] / 2, cy: crop[1] + crop[3] / 2 };
   var plate = null, prevPlate = null, fadeStart = 0, FADE = 650;
   var highlight = null, highlightFromKeys = false;
-  var showOutlines = false; // player option: outline every interactive object
+  var showOutlines = false; // player option: outline objects with visible pulse markers
   var getState = function () { return { view: {}, objects: [] }; };
   var isSeen = function () { return true; };
 
@@ -462,7 +462,8 @@ LM.createRenderer = function (canvas, level, images) {
   }
   function drawObjects(t, objs) {
     objs.forEach(function (o) {
-      if (showOutlines && highlight !== o.id) {
+      var pulseVisible = !isSeen(o.id);
+      if (pulseVisible && showOutlines && highlight !== o.id) {
         ctx.save();
         outline(o);
         ctx.lineWidth = 1.4 / cam.zoom;
@@ -471,8 +472,7 @@ LM.createRenderer = function (canvas, level, images) {
         ctx.stroke();
         ctx.restore();
       }
-      // Pointer hover outlines only when the option is on; keyboard focus always shows it.
-      if (highlight === o.id && (showOutlines || highlightFromKeys)) {
+      if (pulseVisible && highlight === o.id && (showOutlines || highlightFromKeys)) {
         ctx.save();
         outline(o);
         ctx.fillStyle = 'rgba(255,240,200,0.10)';
@@ -484,13 +484,15 @@ LM.createRenderer = function (canvas, level, images) {
         ctx.stroke();
         ctx.restore();
       }
-      if (!isSeen(o.id)) {
+      if (pulseVisible) {
         // Pulse marker (small pulsing ring): reads as a UI marker, not as a light source in the scene.
         // Sized in screen pixels (u = one CSS px in image units) so it stays tappable-looking
         // however small the diorama is drawn; larger and stronger on touch screens.
         var pulse = reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 600);
         var u = 1 / scale();
         var R = coarse ? 7.5 : 6, grow = coarse ? 3 : 2.5;
+        // A labelled badge supplies its own centre. Keep the discovery ring outside it.
+        if (o.markerRadius) R = o.markerRadius / u + 3;
         var x = o.dot[0], y = o.dot[1];
         ctx.save();
         // soft dark backing so the ring reads on bright and busy areas
@@ -511,6 +513,7 @@ LM.createRenderer = function (canvas, level, images) {
           ctx.strokeStyle = 'rgba(245,248,255,' + (0.5 * (1 - ph)) + ')';
           ctx.beginPath(); ctx.arc(x, y, (R + 1 + ph * 8) * u, 0, Math.PI * 2); ctx.stroke();
         }
+        if (o.markerRadius) { ctx.restore(); return; }
         // centre dot
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(245,248,255,0.85)';

@@ -4,57 +4,14 @@
   const level = LM.levels['thirteenth-chime'];
   const tau = 2*Math.PI;
   let previous, changed = 0, switched = -1000;
-  let audio, soundBus, enabled = false;
   level.debugEffects = [
     ['mist','Drifting mist'], ['moths','Lamp moths'], ['workshop','Workshop light'],
     ['steam','Vent steam'], ['dust','Dust and condensation']
   ];
-  level.audio = {
-    label:{en:'Sound effects', uk:'Звукові ефекти'},
-    setEnabled(value) {
-      enabled = value;
-      if (enabled) enableSound();
-      else if (soundBus) { soundBus.disconnect(); soundBus = null; }
-    }
-  };
-  // A single cast bell, with a shorter auxiliary hammer. No audio files required.
-  function enableSound() {
-    if (!enabled) return;
-    try {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return;
-      if (!audio) audio = new Context();
-      if (audio.state === 'suspended') audio.resume().catch(()=>{});
-    } catch (_) { /* Captions also convey each event. */ }
-  }
-  // Browsers may suspend a saved opt-in until the next user gesture.
-  window.addEventListener('pointerdown', enableSound);
-  window.addEventListener('keydown', enableSound);
-  function bell(auxiliary) {
-    if (!enabled || !audio || audio.state !== 'running') return;
-    if (!soundBus) {
-      soundBus = audio.createGain();
-      soundBus.connect(audio.destination);
-    }
-    const now = audio.currentTime;
-    [1,2.01,2.68,4.14,5.43].forEach((ratio,i) => {
-      const osc = audio.createOscillator(), gain = audio.createGain();
-      osc.frequency.value = (auxiliary ? 493 : 294)*ratio;
-      gain.gain.setValueAtTime(0,now);
-      gain.gain.linearRampToValueAtTime(.065/(1+i),now+.008);
-      gain.gain.exponentialRampToValueAtTime(.00001,now+2.6/(1+.38*i));
-      osc.connect(gain).connect(soundBus);
-      osc.start(now); osc.stop(now+2.7);
-    });
-  }
-  let lastBeat = -1;
   function onView(v) {
     const now = performance.now();
     if (!previous || previous.phase !== v.phase || previous.period !== v.period || previous.run !== v.run) {
       changed = now;
-      lastBeat = -1;
-      if (v.phase === 'strike') bell(true);
-      if (v.phase === 'idle' && soundBus) { soundBus.disconnect(); soundBus = null; }
     }
     if (previous && previous.routed !== v.routed) switched = now;
     previous = v;
@@ -63,7 +20,6 @@
     const v = s.view, still = fx.reduceMotion;
     const age = Math.max(0,time-changed), beat = Math.floor(age/475);
     const stroke = v.phase === 'count' && beat < 12;
-    if (stroke && beat !== lastBeat) { lastBeat = beat; bell(false); }
     const strike = v.phase === 'strike';
     const pulse = still ? 0 : stroke ? Math.exp(-(age%475)/150) : strike ? Math.exp(-age/290) : 0;
     const load = v.active ? (still ? 1 : Math.min(1,age/680)) : 0;

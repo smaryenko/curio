@@ -68,7 +68,27 @@ a.card:hover { transform: translateY(-4px); border-color: rgba(246,200,143,.5); 
 a.card.solved { border-color: #a4eac3; }
 a.card:focus-visible { outline: 2px solid #f6c88f; outline-offset: 4px; }
 /* Square cards: the image fills the whole card; the text sits on a fade at the bottom. */
-a.card { aspect-ratio: 1; position: relative; justify-content: flex-end; }
+#games li { position: relative; min-width: 0; aspect-ratio: 1; container-type: inline-size; }
+a.card { position: relative; perspective: 900px; overflow: visible; }
+.card-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+.flipped .card-inner { transform: rotateY(180deg); }
+.card-face { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+  border-radius: 21px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.card-back { transform: rotateY(180deg); background: linear-gradient(145deg,#272b45,#101325);
+  padding: 6%; justify-content: center; gap: 3cqi; }
+.card .card-back h3 { margin: 0; padding-right: 36px; font-size: clamp(17px,6.6cqi,23px); line-height: 1.15; }
+.card .card-back p { min-height: 0; font-size: clamp(12px,4.35cqi,16px); line-height: 1.35; }
+.card .card-back p + p { color: #f1ede6; border-top: 1px solid #f6c88f45; padding-top: 3cqi; }
+@container (max-width: 310px) {
+  .card-back { gap: 2cqi; padding: 5%; }
+  .card .card-back p { font-size: 12px; }
+}
+.card-info { position: absolute; top: 5px; right: 5px; z-index: 2; width: 44px; height: 44px;
+  padding: 8px; border: 0; background: transparent; color: #fff3de; cursor: pointer; border-radius: 50%; }
+.card-info svg { width: 100%; height: 100%; display: block; border-radius: 50%; background: #101325cc;
+  stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; }
+.card-info:hover, .card-info:focus-visible { color: #ffd17e; }
+@media (prefers-reduced-motion: reduce) { .card-inner { transition: none; } }
 .thumb { position: absolute; inset: 0; overflow: hidden; background: #0f0f22; }
 .thumb::after { background: linear-gradient(180deg, transparent 38%, rgba(12,12,28,.55) 58%, rgba(12,12,28,.94) 82%) !important; }
 .body { position: relative; z-index: 1; }

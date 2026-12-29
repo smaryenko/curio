@@ -42,7 +42,6 @@ LM.i18n.strings({
   'modality-visual': { en: 'visual', uk: 'видиме' },
   'modality-environmental': { en: 'environmental', uk: 'довкілля' },
   'modality-interactive': { en: 'interactive', uk: 'дія' },
-  'modality-audio': { en: 'audio', uk: 'звук' },
   undiscoveredClue: { en: 'Undiscovered clue', uk: 'Ще не знайдена зачіпка' },
 
   // Journal
@@ -82,6 +81,7 @@ LM.i18n.strings({
   menuHelp: { en: 'Tap objects to inspect them. Switch time at the bottom. Pinch or scroll to zoom, drag to pan.',
     uk: 'Торкайтеся предметів, щоб оглянути їх. Час перемикається внизу. Зведіть пальці або прокрутіть, щоб наблизити; потягніть, щоб зсунути.' },
   solvedWith: { en: 'Solved. {x}', uk: 'Розгадано. {x}' },
+  disablePulseMarkers: { en: 'Disable pulse markers', uk: 'Вимкнути пульсуючі позначки' },
   showOutlines: { en: 'Show object outlines', uk: 'Показувати контури предметів' },
   language: { en: 'Language', uk: 'Мова' },
   resetLevel: { en: 'Reset level', uk: 'Почати рівень заново' },

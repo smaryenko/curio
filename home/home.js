@@ -68,7 +68,34 @@
     right.appendChild(stars); right.appendChild(meta);
     foot.appendChild(play); foot.appendChild(right);
     body.appendChild(h); body.appendChild(p); body.appendChild(foot);
-    a.appendChild(th); a.appendChild(body); li.appendChild(a); list.appendChild(li);
+    var inner = document.createElement('div'); inner.className = 'card-inner';
+    var front = document.createElement('div'); front.className = 'card-face';
+    front.append(th, body);
+    var back = document.createElement('div'); back.className = 'card-face card-back';
+    back.id = 'about-' + g.id;
+    var description = document.createElement('p'); description.textContent = T(g.description);
+    var feature = document.createElement('p'); feature.textContent = T(g.feature);
+    back.append(h.cloneNode(true), description, feature, play.cloneNode(true));
+    inner.append(front, back);
+    a.appendChild(inner);
+
+    var info = document.createElement('button');
+    info.type = 'button'; info.className = 'card-info';
+    info.setAttribute('aria-controls', back.id);
+    var icon = document.querySelector('#info-toggle svg').cloneNode(true);
+    info.appendChild(icon);
+    function flip(showBack) {
+      li.classList.toggle('flipped', showBack);
+      front.setAttribute('aria-hidden', String(showBack));
+      back.setAttribute('aria-hidden', String(!showBack));
+      info.setAttribute('aria-expanded', String(showBack));
+      info.setAttribute('aria-label', T(showBack ? 'cardFront' : 'cardInfo', { title: T(g.title) }));
+      icon.querySelector('path').setAttribute('d', showBack ? 'M9 9l6 6M15 9l-6 6' : 'M12 11v6M12 7.5v.1');
+    }
+    flip(false);
+    info.addEventListener('click', function () { flip(!li.classList.contains('flipped')); });
+    li.addEventListener('keydown', function (e) { if (e.key === 'Escape') flip(false); });
+    li.append(info, a); list.appendChild(li);
     return { link: a, key: 'lm.save.' + g.id };
   });
 

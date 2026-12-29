@@ -1,0 +1,21 @@
+/* Nine-clue journals share the standard mobile layout. */
+@media (min-width:760px) {
+  .sheet.wide .journal-grid .cards[role="list"] { grid-template-columns:repeat(3,minmax(0,1fr)); }
+/* Reserve the header and count first, then fit three equal rows in the remainder. */
+.sheet.wide:has(.journal-grid) { height:min(94dvh, 930px); max-height:94dvh; }
+.sheet.wide > .sheet-body:has(.journal-grid) {
+  display:flex; flex-direction:column; flex:1; min-height:0;
+}
+.journal-grid { flex:1; min-height:0; container-type:size; display:grid; place-items:center; }
+.sheet.wide .journal-grid .cards[role="list"] {
+  width:100cqmin; max-width:100%; margin:0; gap:min(10px,1.5cqmin);
+  grid-template-rows:repeat(3,minmax(0,1fr)); aspect-ratio:1;
+}
+.journal-grid .card { width:100%; }
+@container (height < 450px) {
+  .journal-grid .card-cap span { display:none; }
+  .journal-grid .card-cap { padding:5px; }
+  .journal-grid .card-cap strong { font-size:11px; }
+  .journal-grid .card-back { overflow-y:auto; }
+}
+}
