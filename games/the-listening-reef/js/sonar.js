@@ -111,12 +111,13 @@
       }
       if(h('passive')){
         p.cartridge=true;
-        p.info=level.clues.passive.text;
+        p.info=t('Four beats, the same rhythm even with the transmitter off. The cartridge now holds a clean sample to compare with the signal from the laboratory model.',
+          'Чотири удари. Той самий ритм навіть із вимкненим передавачем. На касеті тепер є чистий зразок. У лабораторії можна порівняти його із сигналом моделі.');
         return p;
       }
       if(!h('note')||!f.off){
-        p.info=t('If the four peaks are echoes of our pulse, they should disappear when we stop transmitting. The receiver will keep recording so we can compare the two traces.',
-          'Якщо ці чотири піки — відлуння нашого імпульсу, вони мають зникнути, коли ми припинимо передачу. Приймач і далі вестиме запис, тож ми зможемо порівняти обидва графіки.');
+        p.info=t('If the four peaks are echoes of our pulse, they should disappear when we stop transmitting. The receiver at the outer reef will keep recording.',
+          'Якщо ці чотири піки — відлуння нашого імпульсу, вони мають зникнути, коли ми припинимо передачу. Приймач на зовнішньому краї рифу й далі вестиме запис.');
         p.wave=earlier;p.caption=t('Live signal','Поточний сигнал');
         if(!h('note')){
           p.info=t('Four regular peaks stand out among the interference. Vale kept her timing observations on the laboratory board during the expedition.',
@@ -126,7 +127,8 @@
         add('switch',t('Disconnect transmitter','Вимкнути передавач'),()=>{f.off=true;});
         return p;
       }
-      p.info=t('Interference shifts between recordings. Mark the peaks on the lower trace that line up with the upper ones.','Перешкоди змінюють положення. Позначте на нижньому графіку піки, які збігаються з верхніми.');
+      p.info=t('The transmitter is off, but the signal is still there. Both recordings contain interference. To test the laboratory model, we need a clean sample of the reef’s rhythm. Which peaks stayed in the same place? Mark them on the lower trace.',
+        'Передавач вимкнено, але сигнал не зник. На обох записах є перешкоди. Щоб перевірити, чи зможе лабораторна модель відтворити ритм рифу, потрібен чистий зразок. Які піки залишилися на тих самих місцях? Позначте їх на нижньому графіку.');
       p.wave=earlier;p.caption=t('Before shutdown','До вимкнення передавача');
       p.ref=sample;p.refCaption=t('Receiver only','Працює лише приймач');
       p.picks=sample.map(n=>({
@@ -162,8 +164,8 @@
         });
         return p;
       }
-      p.info=t('Can water alone produce the four beats? Watch how each setting changes the white trace. Match the timing and height of the recorded peaks.',
-        'Чи може сама вода створити чотири удари? Простежте, як налаштування змінюють білий графік. Відтворіть час появи й висоту записаних піків.');
+      p.info=t('The archive has three beats. Today’s recording has four. Can the same chambers produce both rhythms? Try changing the current, then match the white trace to today’s recording.',
+        'В архівному записі три удари, а в сьогоднішньому — чотири. Чи можуть ті самі камери створювати обидва ритми? Змініть течію й спробуйте відтворити на білому графіку сьогоднішній запис.');
       p.model={flow:f.flow,open:f.open,partial:f.partial,swarm:f.swarm};
       const pulses=[[],slow,rhythm][f.flow];
       const water=pulses.slice(0,!f.open?1:f.partial?2:pulses.length);
@@ -190,7 +192,7 @@
       add('test',t('Compare recordings','Порівняти записи'),()=>{
         if(p.extras.length||p.wave.length!==rhythm.length||!rhythm.every((x,i)=>p.wave[i]===x)){
           return {message:!f.flow?t('Still water produces no main peaks.','У стоячій воді основних піків немає.'):!f.open?t('The ripple stops at the first chamber.','Хвиля зупиняється в першій камері.'):
-            f.partial?t('Water never reaches the third chamber.','Вода не доходить до третьої камери.'):f.flow===1?t('The gaps are wider than in the recording. Compare the historical scan.','Паузи довші, ніж на записі. Зіставте їх з архівним графіком.'):t('Small extra peaks break up the rhythm.','Дрібні зайві піки порушують ритм.')};
+            f.partial?t('Water never reaches the third chamber.','Вода не доходить до третьої камери.'):f.flow===1?t('Three main beats, just like the archive. What changed in the channel beside the platform?','Три основні удари, як в архівному записі. Що змінилося в протоці біля платформи?'):t('Small extra peaks break up the rhythm.','Дрібні зайві піки порушують ритм.')};
         }
         f.finished=true;f.off=true;
         return {record:'recreate',resolution:'resonance'};

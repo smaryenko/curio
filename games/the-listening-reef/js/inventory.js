@@ -61,7 +61,7 @@
     if(f.setting<0)return {message:t('Choose the shape named in the letter.','Виберіть фігуру, згадану в листі.')};
     if(f.setting!==f.chart.valve) return {message:t('Water still spills over the locker.','Вода досі заливає схованку.')};
     f.diverted=true;
-    return {message:t('Water now bypasses the locker. Where will the coral grow?','Вода оминає схованку. Де тепер виростуть корали?')};
+    return {message:t('The flow bends away from the locker and into the channel beside the platform. Years from now, will the latch still be clear?','Потік оминає схованку й прямує в протоку біля платформи. Чи залишиться засув вільним від коралів через кілька років?')};
   });
   at('locker','take',(f,past)=>!past&&f.diverted?take(f,'lens'):null);
   for(let i=0;i<3;i++) for(let n=0;n<10;n++) at('lock','dial'+i+'-'+n,f=>{
@@ -107,7 +107,7 @@
       return {message:t('Signal lost. The receivers have reset. Check the route in the journal.','Сигнал утрачено. Приймачі скинуто. Звірте маршрут із журналом.')};
     }
     f.program=next;f.aligned[i]=true;f.wired=next===sequence;
-    return {message:f.wired?t('Recording started. The gallery will keep the survey.','Запис розпочато. Галерея збереже дані.'):t('Signal held','Сигнал утримано')};
+    return {message:f.wired?t('The three receivers are mapping the reef. The recorder in the gallery will keep the survey for years.','Три приймачі сканують риф. Запис залишиться в архіві галереї на довгі роки.'):t('Signal held','Сигнал утримано')};
   });
   at('tape','recover',(f,past,has)=>{
     if(past||!canRecover(f,has)) return null;

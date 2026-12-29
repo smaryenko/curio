@@ -211,17 +211,19 @@
   }
   function currents(body,f,has){
     const both=has('archive')&&has('passive');
+    element(body,'p',null,level.clues.archive.text);
     const chart={...level.sonar.archive,caption:t('Past · Slow current','Минуле · Слабка течія')};
     if(both){
       chart.ref=f.chart.rhythm;
       chart.refCaption=t('Present · Transmitter off','Сьогодні · Передавач вимкнено');
     }
     scope(body,chart);
-    element(body,'p',null,!both?level.clues.archive.text:has('log')?
-      t('The same time span holds three peaks in the old scan and four today. Okoro saw the gaps shrink as water sped up.',
-        'За однаковий час на старому записі видно три піки, а сьогодні — чотири. Окоро помітив, що зі зростанням швидкості течії паузи скорочуються.'):
-      t('The peaks are closer together today. What changed since the old scan?',
-        'Сьогодні піки ближчі один до одного. Що змінилося від часу старого запису?'));
+    if(both)element(body,'p',null,has('log')?
+      t('Okoro noticed that the beats slowed with the current. With longer gaps, only three beats fit on the old recording.',
+        'Окоро помітив, що зі слабшою течією удари лунають рідше. Через довші паузи на стару стрічку встигли записати лише три удари.'):
+      t('In the old recording the beats are farther apart from the very start. Okoro kept a log of the tides.',
+        'На старому записі вже між першими двома ударами пауза довша. Окоро вів журнал припливів і відпливів.'));
+    else if(has('log'))element(body,'p',null,level.clues.log.text);
   }
   function evidence(body,f,has){
     const details=element(body,'details','reef-route');
@@ -231,7 +233,7 @@
     if(has('shrimp'))wildlife(details,f);
     if(has('archive'))currents(details,f,has);
     else if(has('passive'))level.showRecording(details,f);
-    if(has('log')&&!(has('archive')&&has('passive')))element(details,'p',null,level.clues.log.text);
+    if(has('log')&&!has('archive'))element(details,'p',null,level.clues.log.text);
     if(has('flow'))element(details,'p',null,level.clues.flow.observation({facts:f})?.text||level.clues.flow.text);
     if(has('map'))element(details,'p',null,level.clues.map.text);
     return details;
@@ -239,14 +241,10 @@
   level.recordingReview=(body,f,has)=>{
     if(['note','passive','shrimp','archive','log','flow','map'].some(has))evidence(body,f,has);
   };
-  for(const [key,question,mount] of [
-    ['note',t('Does the signal follow the station pulse?','Чи залежить сигнал від імпульсу станції?'),timing],
-    ['shrimp',t('Could shrimp produce the four beats?','Чи можуть креветки створювати ці чотири удари?'),wildlife],
-    ['archive',t('How far apart were the peaks at low flow?','Якими були паузи між піками за слабкої течії?'),currents]
-  ]){
+  for(const [key,mount] of Object.entries({note:timing,shrimp:wildlife,archive:currents})){
     const panel=level.closeups[key];
     panel.image=null;
-    panel.content=()=>({body:question});
+    panel.content=()=>({});
     panel.mount=(body,f,dispatch,has)=>mount(body,f,has);
   }
   for(const key of level.sonar.names) for(const period of ['past','present']){

@@ -31,8 +31,8 @@
     t('Leona Vale · I delayed the second pulse. An echo should have shifted too, yet all four peaks stayed put. In the gallery I can switch off the transmitter and leave the receiver listening.',
       'Леона Вейл · Я затримала другий імпульс. Відлуння теж мало б запізнитися, але всі чотири піки лишилися на місці. У галереї можна вимкнути передавач і залишити приймач увімкненим.'));
   clue('log','02-current-log','text',t('Okoro’s log','Журнал Окоро'),t('The tide turns','Зміна течії'),
-    t('Felix Okoro · When the tide slackened, the gaps between peaks widened. As water rushed through the reef, the peaks drew closer together.',
-      'Фелікс Окоро · Коли течія слабшала, проміжки між піками зростали. Що швидше вода проходила крізь риф, то ближче один до одного з’являлися піки.'));
+    t('Felix Okoro · I timed the beats through a whole tide. As the current picked up, the beats came faster. When the water slowed again, the gaps grew longer. The station sent its pulses at the same rate all day.',
+      'Фелікс Окоро · Увесь день я заміряв час між ударами. Що сильнішою ставала течія, то частіше лунали удари. Коли течія знову ослабла, паузи подовжилися. А станція весь день надсилала імпульси з однаковою частотою.'));
   const planNote=t('Inés Costa · Station markings',
     'Інес Коста · Умовні позначення станції');
   clue('plan','03-array-diagram','text',t('Costa’s diagram','Схема Кости'),t('Station key','Ключ станції'),planNote);
@@ -54,17 +54,17 @@
     'До повороту клапана течія біля платформи була звичайною. Після повороту вона стала швидкою.')};
   clues.flow.observation=({facts:f})=>f.fastObserved?(f.normalObserved?bothReadings:fastCurrent):f.diverted?previousReading:null;
   clue('shrimp','06-moving-returns','visual',t('Shrimp echoes','Відлуння креветок'),t('Extra peaks','Додаткові піки'),
-    t('Each time shrimp dart past the receiver, small peaks appear between the four steady ones. When the shrimp leave, the small peaks vanish and all four main peaks remain.',
-      'Коли креветки пропливають повз приймач, між чотирма сталими піками з’являються дрібні. Коли креветки відпливають, дрібні піки зникають, а чотири основні залишаються.'));
-  clue('archive',null,'visual',t('Historical scan','Архівний запис'),t('Slow water','Повільна течія'),
-    t('The old scan shows three widely spaced peaks during a slow current.',
-      'На старому записі за слабкої течії видно три піки з довгими паузами.'));
+    t('At first the crew blamed the shrimp. Each time they swim past the receiver, little clicks appear between the four beats. The shrimp swim away. The clicks stop. The four beats continue.',
+      'Спершу команда підозрювала креветок. Коли вони пропливають повз приймач, між ударами чути тихі клацання. Креветки відпливають, і дрібні піки зникають. А чотири удари залишаються.'));
+  clue('archive',null,'visual',t('Historical scan','Архівний запис'),t('Only three beats','Лише три удари'),
+    t('Expedition log · Only three beats today. I checked the timer twice. The recording is exactly as long as the ones with four beats. Okoro marked this one “weak current”.',
+      'Журнал експедиції · Сьогодні лише три удари. Таймер перевірили двічі. Запис триває рівно стільки ж, скільки й ті, де чути чотири удари. На цій стрічці Окоро написав «слабка течія».'));
   clue('map','08-composite-network','interactive',t('Connected chambers','Сполучені камери'),t('One waterway','Один водний шлях'),
-    t('Inside the reef, a narrow channel links three chambers. As water rushes past each opening, it can set the water inside vibrating, like air in a bottle when you blow across the neck. Could those vibrations produce the four beats?',
-      'Усередині рифу вузька протока сполучає три камери. Течія повз отвори камер може змусити воду в них коливатися, як коливається повітря в пляшці, коли дмухнути над її шийкою. Може, саме ці коливання й створюють чотири удари?'));
+    t('The survey reveals three hollow chambers along one narrow channel. Blow across a bottle and the air inside vibrates. Could water rushing past the chamber openings do the same thing inside the reef?',
+      'Експедиція виявила в рифі три порожнини, сполучені вузькою протокою. Якщо подути над шийкою пляшки, повітря всередині почне коливатися. Може, течія так само змушує коливатися воду в цих камерах?'));
   clue('passive',null,'interactive',t('Passive recording','Пасивний запис'),t('Transmitter off','Передавач вимкнено'),
-    t('The four regular peaks from the outer reef persisted with the transmitter off. They cannot be echoes of our pulse.',
-      'Чотири піки із зовнішнього краю рифу зберегли свій ритм і після вимкнення передавача. Це не відлуння нашого імпульсу.'));
+    t('With the transmitter silent, the receiver at the outer reef still picked up all four beats. An echo of our pulse would have stopped. Something out there keeps its own time.',
+      'Передавач замовк, а приймач на зовнішньому краї рифу й далі вловлював усі чотири удари. Відлуння нашого імпульсу вже мало б стихнути. Щось на рифі має власний ритм.'));
 
   clues.passive.image='assets/equipment/cartridge.png';
   // Hotspots in the approved 480 × 270 reference framing.
@@ -133,8 +133,8 @@
   const required=Object.keys(clues);
   LM.levels=LM.levels||{};
   LM.levels[id]={id,symbols,diagram,title:t('The Listening Reef','Риф, що слухає'),prompt,
-    story:t('Four peaks follow each pulse from Pelagos. Yesterday the station sent its pulse late, but the four peaks came right on time. What is the receiver picking up?',
-      'Після кожного імпульсу «Пелагоса» на екрані з’являються чотири піки. Учора станція надіслала імпульс із запізненням, а піки з’явилися вчасно. Що вловлює приймач?'),
+    story:t('One pulse from Pelagos. Four beats from the reef. The crew called it “the reply”. On the last day of the expedition, Leona Vale sent the pulse late. The four beats came right on time. Years later, the receiver still draws the same four tall peaks. What was the crew hearing?',
+      'Один імпульс із «Пелагоса». Чотири удари з боку рифу. Команда назвала їх «відповіддю». В останній день експедиції Леона Вейл надіслала імпульс із запізненням. Чотири удари пролунали вчасно. Минуло кілька років, а на екрані приймача досі видно ті самі чотири високі піки. Що ж чула команда?'),
     scenes,objects,plates,actions,clues,closeups,cardBack:'assets/cards/back.jpg',
     periods:[{id:'past',label:t('Past','Минуле')},{id:'present',label:t('Present','Сьогодні')}],
     startScene:'station',startPeriod:'present',view:{imageSize:[1344,756],crop:[0,0,1344,756],maxZoom:5,
@@ -148,8 +148,8 @@
     hints:[],
     resolution:{inWorld:true,unlock:{requiredClues:required,requiredActions:['recreate']},
       correctCause:'resonance',acceptableEvidenceSets:[required],causes:[],
-      explanation:t('The four beats continued with the transmitter off and the shrimp gone. The model reproduced them when fast water flowed through all three connected chambers. The water makes the reef resonate. As the current speeds up, the gaps between beats shrink. The apparent reply was the reef’s own rhythm.',
-        'Чотири удари лунали й тоді, коли передавач мовчав, а креветки відпливли. Модель відтворила цей ритм, коли вода швидко потекла крізь усі три сполучені камери. Потік води змушує риф резонувати. Що швидша течія, то коротші паузи між ударами. За відповідь станції ми прийняли власний ритм рифу.'),
+      explanation:t('The crew mistook a coincidence for a reply. The beats continued when the station went silent. The shrimp accounted for the little clicks between them. That old recording held the key. A slow current gives three beats in the same time that a fast one gives four. The model matched all four. Water flowing past the openings makes the three connected chambers resonate. The current sets the rhythm.',
+        'Команда прийняла збіг за відповідь. Станція замовкла, а удари тривали. Креветки додавали лише тихі клацання між ними. Розгадку підказав архівний запис. За той самий час слабка течія дає три удари, а швидка — чотири. Модель точно відтворила всі чотири. Вода тече повз отвори трьох сполучених камер і змушує їх резонувати. Ритм задає течія.'),
       epilogue:t('Leona Vale · “We thought we were waiting for an answer. We were learning the shape of a place.”','Леона Вейл · «Ми думали, що чекаємо на відповідь. А насправді пізнавали обриси цього місця».')}
   };
 })();

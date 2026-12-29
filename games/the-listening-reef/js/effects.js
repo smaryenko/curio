@@ -202,7 +202,10 @@
     c.fillStyle='rgba(4,23,36,.82)';c.strokeStyle=active?'#73fbe1':'#f3d09d';
     c.lineWidth=.85;c.beginPath();c.arc(0,0,10,0,tau);c.fill();c.stroke();
     c.fillStyle=c.strokeStyle;c.font='bold 12px sans-serif';c.textAlign='center';c.textBaseline='middle';
-    c.fillText(label,0,1);c.restore();
+    const m=c.measureText(label);
+    const dx=(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2;
+    const dy=(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;
+    c.fillText(label,dx||0,dy||0);c.restore();
   }
   // The valve flange sits against the right edge of the pier post.
   // Match the plate's detail and underwater light once per equipment sprite.
