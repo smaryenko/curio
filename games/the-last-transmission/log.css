@@ -98,3 +98,6 @@
 .hatch-controls .work-note,.hatch-controls button:last-child { grid-column:1/-1 }
 .hatch-controls .btn { padding:5px; font-size:14px; white-space:normal }
 .sheet-body .hatch-controls + .finding { margin:6px 0 0; font-size:14px; line-height:1.4; overflow-wrap:anywhere }
+
+.tape-controls .transcript.recovered { white-space:pre-line; line-height:1.45 }
+.sheet-body:has(.transcript.recovered) { grid-template-rows:minmax(108px,1fr) auto auto }

@@ -39,10 +39,10 @@
     id, objects, clues, closeups, cardBack:'assets/card-back.jpg',
     title:{en:'The Last Transmission',uk:'Остання передача'},
     prompt:{en:'Why is ECHO-4 still transmitting?',uk:'Чому «ЕХО-4» досі веде передачу?'},
-    story:{en:'The last shuttle left years ago. Tonight a listening post picked up a repeating signal from ECHO-4. The crew swore they cut the power. What did they leave running?',
-      uk:'Останній шатл відлетів багато років тому. Сьогодні вночі пост спостереження вловив повторюваний сигнал з «ЕХО-4». Екіпаж запевняв, що живлення вимкнули. Що залишилося працювати?'},
+    story:{en:'Years ago, Arthur Bell heard his own voice coming back from space. The crew of ECHO-4 cut the power and evacuated. Tonight a tracking post picked up a repeating signal from the empty station. What did Bell hear, and why is the station still transmitting?',
+      uk:'Багато років тому Артур Белл почув, як із космосу до нього повернувся власний голос. Екіпаж «ЕХО-4» вимкнув живлення й покинув станцію. Сьогодні вночі пост спостереження вловив із порожньої станції сигнал, що раз у раз повторюється. Що почув Белл і чому станція досі веде передачу?'},
     periods:[{id:'present',label:{en:'ECHO-4',uk:'ЕХО-4'}}], startPeriod:'present',
-    initialFacts:{light:false, offset:3, frequency:120, gain:5, filter:0, angle:0, slide:0, order:[], samples:0, read:0, rx:true, amp:true, tape:true, tx:true, aux:false, monitor:false, isolated:false, wheels:[0,0,0,0], done:false}, actions:{}, derive:period=>({period,plate:'station'}),
+    initialFacts:{light:false, carrierSaved:false, offset:3, frequency:120, gain:5, filter:0, angle:0, slide:0, order:[], samples:0, read:0, rx:true, amp:true, tape:true, tx:true, aux:false, monitor:false, isolated:false, wheels:[0,0,0,0], done:false}, actions:{}, derive:period=>({period,plate:'station'}),
     plates:{station:'assets/station-v3.png',albedo:LM.lunarcolor,height:LM.lunarheight},
     view:{imageSize:[1536,1024],crop:[-70,-80,1676,1184],maxZoom:4,tune:{
       present:{brightness:10, contrast:10, shadows:5, highlights:10, fade:0,
@@ -50,7 +50,7 @@
     }},
     debugEffects:[['stars','Starlight'],['drift','Orbital drift'],['signal','Scope trace']],
     inspect:key=>({closeup:key}),
-    hints:[{en:'Read the orange logbook, then follow the wiring down to the hatch.',uk:'Прочитайте помаранчевий журнал і простежте за дротами до люка.'}],
+    hints:[],
     resolution:{unlock:{requiredClues:Object.keys(clues),requiredActions:['restore-relay']}}
   };
 })();

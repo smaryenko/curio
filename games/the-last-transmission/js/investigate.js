@@ -90,8 +90,8 @@
     frame.before(slot);
     slot.append(frame);
     const {art,f}=ctx;
-    note(ctx,t('Array simulator · Calibration needs two samples in either order. Speech alone and a full-strength pulse alone. Switches disconnect individual branches. The live relay is unaffected.',
-      'Стенд антени · Потрібні два зразки в довільному порядку. Лише голос і окремо імпульс повної потужності. Перемикачі від’єднують окремі гілки. Робоче реле не змінюється.'));
+    note(ctx,t('Bell heard himself in the transmission. Could the antenna reproduce his voice without receiving it? Use the simulator to save two samples, speech alone and a full-strength pulse alone.',
+      'Белл почув у передачі власний голос. Чи могла система відтворити його без приймача? На стенді збережіть два зразки окремо — лише голос і лише імпульс повної потужності.'));
     const meter=note(ctx,'');
     const samples=note(ctx,'');
     meter.setAttribute('role','status');
@@ -113,14 +113,16 @@
       const result=ctx.send('diagnose');
       draw();
       ctx.report(!result.sample?t('Sample outside calibration limits.','Зразок поза межами калібрування.'):
-        f.samples===3?null:t('Sample stored.','Зразок збережено.'));
+        f.samples===3?null:result.sample===1?
+          t('The receiver is off, yet the voice remains. Can you isolate the pulse too?','Приймач вимкнено, а голос залишився. Чи вдасться виділити сам імпульс?'):
+          t('The pulses survive without the tape. Where does the voice come from?','Без магнітофона імпульси залишилися. А звідки береться голос?'));
     });
     draw();
   });
   mount('02-scope',ctx=>{
     const {art,f}=ctx;
-    note(ctx,t('Receiver monitor · A stable signal repeats without clipping. The dial reads absolute frequency. The reference beacon and recording strips use the same scale.',
-      'Монітор приймача · Стабільний сигнал повторюється без зрізаних піків. Шкала показує абсолютну частоту. Маяк і стрічки мають спільну шкалу.'));
+    note(ctx,t('Cole · “I used one complete cycle as the key. Start counting after the long pause.” The flight log gives the beacon frequency. The paper strips show how far above it to tune.',
+      'Коул · «Ключем я обрала один повний цикл. Починайте рахувати після довгої паузи». Частоту маяка записано в журналі. На паперових стрічках видно, наскільки вищу частоту слід обрати.'));
     const meter=note(ctx,'');
     function draw(){
       const {error,clipped,faint}=level.tuning(f);
@@ -144,8 +146,8 @@
   });
   mount('04-reader',ctx=>{
     const {art,f}=ctx;
-    note(ctx,t('A · Before first broadcast. B · After first broadcast. The notches mark equal times. The archive index accepts only changes between recordings.',
-      'A · До першої передачі. B · Після неї. Риски позначають однаковий час. Архів приймає лише зміни між записами.'));
+    note(ctx,t('Did the pulses begin on ECHO-4? Strip A predates the first broadcast. B was recorded afterward. Align the time marks. Save what both strips share, then isolate what appeared later.',
+      'Чи виникли імпульси на «ЕХО-4»? Стрічку A записали до першої передачі, B — після неї. Сумістіть часові мітки. Збережіть те, що є на обох стрічках, а тоді виділіть те, що з’явилося пізніше.'));
     const meter=note(ctx,'');
     function draw(){
       const lines=[];
@@ -160,15 +162,32 @@
       meter.textContent='A 91 · B '+(91+6*f.offset)+' — '+(f.offset?t('Unsynchronised','Розсинхронізовано'):
         [t('Mixed tracks','Змішані доріжки'),t('Shared carrier · beacon +4 kHz','Спільна несуча · маяк +4 кГц'),t('B only · speech','Лише B · голос')][f.filter]);
     }
+    const saved=note(ctx,'');
+    function showCarrier(){
+      saved.hidden=!f.carrierSaved;
+      saved.textContent=f.carrierSaved?t('Saved · Incoming signal = beacon + 4 kHz','Збережено · Вхідний сигнал = частота маяка + 4 кГц'):'';
+    }
+    showCarrier();
     dial(ctx,'offset',t('Feed B','Стрічка B'),draw);
     dial(ctx,'filter',t('Filter','Фільтр'),draw,n=>[t('Raw','Без обробки'),t('Common','Спільне'),t('Difference','Різниця')][n]);
-    check(ctx,t('Index change','Зберегти зміну'),'compare',t('Residual carrier in the sample.','У зразку залишилася несуча.'));
+    button(ctx.controls,t('Save comparison','Зберегти порівняння'),()=>{
+      const result=ctx.send('compare');
+      showCarrier();
+      if(result.carrier)return ctx.report(t('The pulses were already there. What changed after the first broadcast?',
+        'Імпульси вже були на першій стрічці. Що змінилося після початку передачі?'));
+      const errors={
+        offset:t('The time marks still differ.','Часові мітки ще не збігаються.'),
+        common:t('First save the frequency shared by both strips.','Спочатку збережіть спільну частоту обох стрічок.'),
+        difference:t('The incoming pulses are still mixed with the new sound.','Вхідні імпульси досі змішані з новим звуком.')
+      };
+      ctx.report(errors[result.miss]);
+    });
     draw();
   });
   mount('05-window',ctx=>{
     const {art,f}=ctx;
-    note(ctx,t('Two layers of etched glass. The inspection lamp casts the outer layer onto the inner one. The corner crosses are registration marks.',
-      'Два шари гравійованого скла. Лампа проєктує зовнішній шар на внутрішній. Хрестики по краях — мітки суміщення.'));
+    note(ctx,t('Cole scratched a note beside the lamp. “If the screens go dark, the backup circuit is on the glass.” The two layers of the drawing meet at the corner crosses.',
+      'Біля лампи Коул видряпала напис. «Якщо екрани згаснуть, шукайте схему резервного кола на склі». Хрестики по краях допоможуть сумістити два шари креслення.'));
     const meter=note(ctx,'');
     function draw(){
       art.replaceChildren();art.classList.toggle('lit',f.light);
@@ -201,6 +220,15 @@
   mount('06-deck',ctx=>{
     const {controls,f,send,report}=ctx;
     controls.classList.add('tape-controls');
+    const conversation=level.pulses.map(n=>messages[level.trackNumbers.indexOf(n)]);
+    const fragments=[
+      t('…my own voice… shut it down…','…мій власний голос… вимкніть…'),
+      t('…Peter, leave the… after we leave…','…Пітере, залиш… після нашого відльоту…'),
+      t('…disconnected… last one out…','…вимкнено… виходжу останнім…'),
+      t('…evacuate… we can only carry one…','…евакуація… можемо взяти лише одну…')
+    ];
+    note(ctx,t('Cole · “I split the last conversation into four tracks. The numbers follow the groups of peaks in one cycle.”',
+      'Коул · «Я розділила останню розмову на чотири доріжки. Їхні номери відповідають кількості піків у кожній групі одного циклу».'));
     const row=add(controls,'div',null,'tape-tracks');
     const label=i=>level.trackNumbers[i]+' · '+t(messages[i].name,messages[i].ukName);
     const tracks=messages.map((_,i)=>i).sort((a,b)=>level.trackNumbers[a]-level.trackNumbers[b]);
@@ -216,6 +244,14 @@
     const append=button(controls,t('Splice','Склеїти'),()=>{send('splice'+current);refresh();});
     const undo=button(controls,t('Undo splice','Роз’єднати'),()=>{send('undo');refresh();});
     function refresh(){
+      const recovered=ctx.has('archive');
+      const line=m=>t(m.name,m.ukName)+' — '+t(m.en,m.uk);
+      passage.textContent=recovered?conversation.map(line).join('\n\n'):
+        t(messages[current].name,messages[current].ukName)+' — '+fragments[current];
+      passage.classList.toggle('recovered',recovered);
+      row.hidden=recovered;
+      append.hidden=undo.hidden=recovered;
+      if(recovered){reel.textContent=t('Conversation restored','Розмову відновлено');report(null,false);return;}
       reel.textContent=f.order.length?f.order.map(i=>level.trackNumbers[i]).join(' → '):t('Empty reel','Порожня котушка');
       append.disabled=f.order.includes(current);
       undo.disabled=!f.order.length;
@@ -226,18 +262,18 @@
       current=i;
       send('read'+i);
       buttons.forEach((b,k)=>b.setAttribute('aria-pressed',String(i===tracks[k])));
-      const m=messages[i];
-      passage.textContent=t(m.name,m.ukName)+' — '+t(m.en,m.uk);
       refresh();
     }
-    show(current);
+    if(ctx.has('archive'))refresh();else show(current);
   });
 
   mount('07-relay',ctx=>{
     const {f,controls,art,send,has,report}=ctx;
     if(!level.ready(has)){
-      const missing=Object.entries(level.clues).filter(([id])=>!has(id)).map(([,c])=>LM.t(c.title));
-      note(ctx,t('Monitor interlock · missing records','Монітор заблоковано · бракує записів')+' — '+missing.join(', '));
+      note(ctx,t('The relay is transmitting. Its listening channel is disconnected. The safety lock needs the station records and a complete signal cycle before it will let us reconnect.',
+        'Реле веде передачу, але канал прослуховування від’єднано. Щоб захист дозволив відновити з’єднання, потрібні записи станції та повний цикл сигналу.'));
+      note(ctx,t('Records recovered · '+Object.keys(level.clues).filter(has).length+'/6',
+        'Зібрано записів · '+Object.keys(level.clues).filter(has).length+'/6'));
       return;
     }
     function ending(){
@@ -251,14 +287,14 @@
       body.scrollTop=0;
       mark(art,'ECHO-4 · RX',50,29);
       add(controls,'div',t('Miriam Cole · Final message','Міріам Коул · Останнє повідомлення'),'work-note');
-      add(controls,'div',t('If you’re hearing this, the station has been found. We never discovered who sent the original signal. We only learned that it was repeating something. We decided to leave it transmitting, because someone, somewhere, might eventually understand it. We are leaving now. But the message will remain. This is Miriam Cole, ECHO-4. The signal is not a warning. It is an invitation.',
-        'Якщо ви це чуєте, станцію знайшли. Ми так і не дізналися, хто надіслав перший сигнал. Знаємо лише, що він щось повторював. Ми вирішили продовжити передачу. Можливо, колись хтось її зрозуміє. Ми відлітаємо. Але повідомлення залишиться. Говорить Міріам Коул, «ЕХО-4». Сигнал — не попередження. Це запрошення.'),'transcript');
+      add(controls,'div',t('This is Miriam Cole. We never found out where those pulses came from. I asked Peter to leave the relay running. If we take the battery, the pattern dies here. If we leave it, someone might hear what we missed. Was it a warning? I like to think it was an invitation.',
+        'Говорить Міріам Коул. Ми так і не з’ясували, звідки надходять ці імпульси. Я попросила Пітера залишити реле ввімкненим. Заберемо батарею — і тут усе стихне. Залишимо — і хтось, можливо, почує те, чого не почули ми. Це було застереження? Мені хочеться вірити, що це було запрошення.'),'transcript');
       report(LM.t(level.resolution.explanation),false);
     }
     if(f.done){ending();return;}
-    note(ctx,t('Monitor patch bay · Each switch selects one connection. The four selectors address one complete signal cycle. The guard checks the route before reading the address.',
-      'Комутаційна панель · Перемикачі вибирають з’єднання. Чотири селектори задають адресу повного циклу сигналу. Спочатку перевіряється маршрут.'));
-    const glyphs=['○','△','□','◇'];
+    note(ctx,t('The broadcast is already live. Reconnect only the listening channel. Follow the circuit on the glass and keep Bell’s voice out of the signal. The four selectors address one complete cycle.',
+      'Передача вже триває. Відновіть лише канал прослуховування. Звіртеся зі схемою на склі й не дайте голосу Белла знову потрапити в сигнал. Чотири селектори задають адресу одного циклу.'));
+    const glyphs=level.glyphs;
     const names=[t('Circle','Коло'),t('Triangle','Трикутник'),t('Square','Квадрат'),t('Diamond','Ромб')];
     const switches=[
       ['aux',t('Main bus','Основна шина'),t('Auxiliary relay','Допоміжне реле')],

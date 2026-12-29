@@ -35,7 +35,7 @@ LM.catalog = [
   {
     id: 'the-listening-reef',
     description: { en: 'Deep below the surface, a reef seems to answer every pulse from the observatory.', uk: 'У морських глибинах риф ніби відповідає на кожен імпульс обсерваторії.' },
-    feature: { en: 'Your new backpack travels through time. Combine finds from different eras to solve puzzles more intricate than those in the first three mysteries.', uk: 'Тепер у вас є рюкзак, що мандрує в часі. Поєднуйте знахідки з різних епох, щоб розв’язати складніші головоломки, ніж у перших трьох історіях.' },
+    feature: { en: 'Your new backpack travels through time. Combine finds from different eras to solve puzzles more intricate than those in previous stories.', uk: 'Тепер у вас є рюкзак, що мандрує в часі. Поєднуйте знахідки з різних епох, щоб розв’язати складніші головоломки, ніж у попередніх історіях.' },
     title: { en: 'The Listening Reef', uk: 'Риф, що слухає' },
     prompt: { en: 'Why does the reef seem to answer the station?', uk: 'Чому здається, що риф відповідає станції?' },
     path: 'games/the-listening-reef/index.html',
