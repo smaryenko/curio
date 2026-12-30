@@ -139,3 +139,10 @@
   .sheet-body:has(> .reef-route[open]) > .journal-grid {flex:none;height:min(60dvh,580px)}
   .sheet-body > .reef-route {flex:none}
 }
+
+.receiver-picker {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.receiver-picker .btn {min-width:0;min-height:46px;padding:4px;font-size:23px}
+.receiver-picker .btn[aria-pressed=true] {background:#86e6d9;color:#081c26}
+@media (max-width:340px) {
+  .receiver-picker {grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+}

@@ -66,7 +66,7 @@
       numbers[0]=symbols.findIndex((_,n)=>!numbers.includes(n)&&String(n)!==code[0]&&String(n)!==last?.receiverOrder[0]);
     }
     stops.forEach((s,i)=>digits[route[s]]=numbers[i]);
-    return {...experiment(last,legacy),symbols,order,badges,code,route,digits,receiverOrder:numbers.join(''),receivers:numbers.slice().sort().join('')};
+    return {...experiment(last,legacy),symbols,order,badges,code,route,digits,receiverOrder:numbers.join('')};
   }
   L.startRun=(f,prev)=>{f.chart=create(prev?.chart);f.trail=[90];};
   function guide(chart){
@@ -78,7 +78,6 @@
     }
     return parts.map(a=>a.arrow+a.count).join('  ');
   }
-  const symbol=(chart,i)=>chart.symbols[Number(chart.receivers[i])];
   function diagram(chart){
     const xy=n=>[78+n%10*36,22+Math.floor(n/10)*36];
     const points=chart.route.map(xy).join(' ');
@@ -98,5 +97,5 @@
       text:t('Inlet to vent · '+digits,
         'Від входу до виходу · '+digits)};
   };
-  L.survey={create,guide,stops,symbol,diagram};
+  L.survey={create,guide,stops,diagram};
 })();

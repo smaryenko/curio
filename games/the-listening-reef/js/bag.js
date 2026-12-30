@@ -88,7 +88,7 @@
  }
  function maze(root,f,run){
    const {digits,route}=f.chart,stops=L.survey.stops;
-   course(root,f);
+   if(f.mounted||f.traced)course(root,f);
    const board=el(root,'div','chart-board');
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
    svg.setAttribute('viewBox','0 0 100 100');board.append(svg);
@@ -106,6 +106,7 @@
      b.setAttribute('aria-label',tr('Row ','Рядок ')+(Math.floor(i/10)+1)+tr(', column ',', стовпець ')+(i%10+1)+' · '+digits[i]+(stop?tr(' · ring',' · кільце'):''));
      if(!f.traced)b.onclick=()=>run(b.dataset.id);
    }
+   if(!f.traced&&!f.mounted)return;
    const readout=stops.map(i=>f.traced?digits[route[i]]:'–').join(' → ');
    el(root,'div','reef-cable',readout);
  }
@@ -160,7 +161,7 @@
            back.setAttribute('aria-label',tr('Seawater has washed the writing away.','Морська вода розмила напис.'));
          }else{
            const positions=[tr('Left','Ліворуч'),tr('Centre','Центр'),tr('Right','Праворуч')];
-           back.textContent=tr('Past lab · Right drawer','Минуле · Лабораторія\nПрава шухляда')+'\n'+f.chart.order.map(i=>positions[i]).join(' → ');
+           back.textContent=tr('Lab · Right drawer','Лабораторія\nПрава шухляда')+'\n'+f.chart.order.map(i=>positions[i]).join(' → ');
          }
          back.setAttribute('aria-hidden','true');
          const turn=btn(tr('Turn over','Перевернути'),()=>{
@@ -248,21 +249,24 @@
          }
          btn(tr('Open','Відкрити'),'lock-open',root,true);
        }else if(key==='scope'){
-         if(!f.mounted){item('viewer');course(root,f);return btn(tr('Fit viewer','Встановити прилад'),'scope-mount');}
-         if(!f.traced)say('Follow the chart one dot at a time. Tap a lit dot to go back. Finish the route to reveal three gold rings.',
+         if(!f.traced&&!f.mounted&&f.courseKnown&&owns('viewer'))btn(tr('Fit viewer','Встановити прилад'),'scope-mount');
+         if(f.mounted&&!f.traced)say('Follow the chart one dot at a time. Tap a lit dot to go back. Finish the route to reveal three gold rings.',
            'Рухайтеся за картою по одній точці. Натисніть освітлену точку, щоб повернутися. Завершіть маршрут, щоб побачити три золоті кільця.');
          maze(root,f,run);
          if(f.traced)say('Route saved in the logbook.',
            'Маршрут збережено в журналі.');
        }else if(key.startsWith('node')){
-         if(f.tape)return say('Survey loaded into the laboratory model.','Дані експедиції завантажено в лабораторну модель.');
-         if(f.wired)return say('Survey recorded. The gallery holds the tape in the present.','Запис зроблено. Стрічка зберігається в галереї сьогодні.');
-         if(!past)return say('The original survey switches are sealed.','Перемикачі експедиції опломбовано.');
-         if(!f.traced)return say('The survey route can be traced at the gallery window in the present.','Маршрут експедиції можна простежити на вікні галереї в сьогоденні.');
-         if(!I.canArm(f,has))return say('The receiver is offline.','Приймач вимкнено.');
-         el(root,'div','reef-cable',f.program.split('').map(n=>f.chart.symbols[n]).join(' → '));
-         if(f.aligned[+key.slice(-1)])return say('Signal held. The other receivers are still waiting.','Сигнал утримується. Решта приймачів чекають на активацію.');
-         btn(tr('Arm ','Активувати ')+L.survey.symbol(f.chart,+key.slice(-1)),key+'-arm');
+         if(f.wired){
+           if(I.canRecover(f,has))say('The survey is on the gallery recorder in the present.','Запис дослідження зберігається в галереї сьогодні.');
+           return;
+         }
+         const index=Number(key.slice(-1));
+         say('Choose a symbol for this receiver.','Виберіть символ для цього приймача.');
+         const row=el(root,'div','receiver-picker');
+         L.symbols.forEach((symbol,n)=>{
+           const active=f.chart.symbols[f.program[index]]===symbol;
+           btn(symbol,key+'-set'+n,row,active).setAttribute('aria-pressed',String(active));
+         });
        }else if(key==='tape'){
          if(!f.wired)return say('Blank tape. The old platform array never completed its survey.','Стрічка порожня. Приймачі платформи не завершили дослідження в минулому.');
          if(!f.tape&&!I.canRecover(f,has))return say('The survey uses Costa’s key from the laboratory wall cabinet during the expedition.','Для розшифрування запису потрібен ключ Кости з настінної шафки в лабораторії часів експедиції.');

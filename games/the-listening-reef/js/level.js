@@ -85,7 +85,7 @@
   spot('gallery','photo',t('Crew photograph','Фото команди'),282,170,50,31);
   spot('gallery','letter',t('Water-stained letter','Мокрий лист'),202,182,42,26,null,['present']);
   spot('lab','draft',t('Unfinished draft','Чернетка'),179,159,44,40,null,['past']);
-  spot('lab','lock',t('Chart drawer','Шухляда з картою'),385,158,91,72,null,['past']);
+  spot('lab','lock',t('Chart drawer','Шухляда з картою'),385,158,91,72);
   const current=spot('platform','current',clues.flow.title,207,117,44,42,null,['present']);
   current.seenVariant=v=>String(v.diverted);
   closeups.current={title:clues.flow.title,image:clues.flow.image,clues:['flow'],
@@ -115,11 +115,8 @@
   spot('gallery','monitor',t('Transmitter','Передавач'),264,141,54,28);
   spot('lab','model',t('Reef model','Модель рифу'),152,139,155,44,null,['present']);
   for(const [i,x,y,bx,by] of [[0,131,85,174,123],[1,214,181,243,211],[2,401,172,431,192]]){
-    const node=spot('platform','node'+i,t('Receiver','Приймач'),x,y,i===1?52:67,61,null,['past'],[bx,by,'',i]);
-    node.place=v=>{
-      const mark=LM.levels[id].survey.symbol(v.inventory.chart,i);
-      return {name:t('Receiver '+mark,'Приймач '+mark),badge:[bx,by,mark,i]};
-    };
+    const label='ABC'[i];
+    spot('platform','node'+i,t('Receiver '+label,'Приймач '+label),x,y,i===1?52:67,61,null,periods,[bx,by,label,i]);
   }
   for(const key of ['note','log','plan','archive','shrimp']) {
     const c=clues[key];

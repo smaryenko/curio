@@ -49,27 +49,20 @@
     f.tape=clues.includes('map');
     if(f.tape&&!clues.includes('echo'))clues.push('echo');
     f.traced=clues.includes('echo');
-    if(f.traced){
-      f.mounted=true;
-      f.trail=route.slice();
-    }
     if(f.mounted){
       f.courseKnown=true;
       f.bag=f.bag.filter(id=>!['chart','lens','viewer'].includes(id));
-      if(!f.traced){
-        const previous=f.trail;
-        f.trail=[route[0]];
-        // Preserve valid moves even when the player has taken a wrong turn.
-        if(!oldGrid)for(const n of previous.slice(1)){
-          if(!Number.isInteger(n)||n<0||n>99||f.trail.includes(n)||!level.inventory.adjacent(f.trail.at(-1),n))break;
-          f.trail.push(n);
-        }
-      }
-    }else f.trail=[route[0]];
-    const entered=String(f.program).replace(/[ABC]/g,ch=>receivers['ABC'.indexOf(ch)]);
-    f.program=f.tape?receiverOrder:f.traced&&receiverOrder.startsWith(entered)?entered:'';
-    f.wired=f.program===receiverOrder;
-    f.aligned=Array.from(receivers,id=>f.program.includes(id));
+    }
+    const previous=f.trail;
+    f.trail=f.traced?route.slice():[route[0]];
+    if(!f.traced&&!oldGrid&&Array.isArray(previous))for(const n of previous.slice(1)){
+      if(!Number.isInteger(n)||n<0||n>99||f.trail.includes(n)||!level.inventory.adjacent(f.trail.at(-1),n))break;
+      f.trail.push(n);
+    }
+    // Old saves held a correct prefix in activation order. New saves have three fixed slots.
+    const entered=String(f.program).replace(/[ABC]/g,ch=>receivers?.['ABC'.indexOf(ch)]??'-');
+    const slots=/^[0-9-]{3}$/.test(entered)?entered:receiverOrder.startsWith(entered)?entered.padEnd(3,'-'):'---';
+    level.inventory.setProgram(f,f.tape?receiverOrder:slots);
     f.reading=f.reading&&f.bag.includes('message');
     if(f.mounted||level.inventory.found(f,'lens'))f.diverted=true;
     f.fastObserved=!!(f.fastObserved&&f.diverted&&clues.includes('flow'));

@@ -333,8 +333,9 @@
       const [x,y]=scene==='station'?[99,89]:[284,155];
       lamp(c,x,y,5,amount('array')*(v.passive?.76:.36+.15*cos(t*1.6)),v.passive);
     }
-    for(const obj of s.objects || []){
-      if(!obj.badge) continue;
+    // Receiver labels belong to the equipment even after its hotspots retire.
+    for(const obj of level.objects){
+      if(obj.scene!==scene||!obj.badge||!obj.periods.includes(v.period))continue;
       const [x,y,label,index]=obj.badge;
       badge(c,x,y,label,v.aligned[index]);
     }
