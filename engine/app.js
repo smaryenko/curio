@@ -703,13 +703,23 @@
     if (LM.debugPanel) LM.debugPanel(renderer, level, function () { return world.state().period; }); // #debug in the URL: look-tuning sliders
     renderer.setSources(function () {
       return Object.assign({}, world.state(), { view: world.view(), objects: world.objectsHere() });
-    }, function (id) {
+    }, function markerCleared(id) {
       if (prefs.disablePulseMarkers || sheets.isOpen()) return true;
       // o.settled(view, hasClue): nothing left to do with this object here, so it never shows a marker.
       var o = level.objects.filter(function (x) { return x.id === id; })[0];
       // A time-limited, undiscovered clue can still be collected after solving.
       if (o && o.pendingClue && o.pendingClue(world.view(), puzzle.hasClue)) return false;
       if (puzzle.state().solved) return true;
+      // Overview links can follow the same markers as the room contents.
+      // Navigation never counts as a task or recurses into another room.
+      if (o && o.tracksRoom && o.destination) {
+        var view = world.view();
+        return level.objects.every(function (child) {
+          return child.scene !== o.destination || child.destination ||
+            child.periods.indexOf(view.period) < 0 || (child.when && !child.when(view)) ||
+            markerCleared(child.id);
+        });
+      }
       if (o && o.settled && o.settled(world.view(), puzzle.hasClue)) return true;
       return puzzle.isSeen(seenKey(id));
     });

@@ -2,19 +2,6 @@
   'use strict';
   const L=LM.levels['the-listening-reef'];
   const t=(en,uk)=>({en,uk});
-  function shuffled(list){
-    const out=Array.from(list);
-    for(let i=out.length-1;i>0;i--){
-      const j=Math.floor(Math.random()*(i+1));
-      [out[i],out[j]]=[out[j],out[i]];
-    }
-    return out;
-  }
-  function different(list,last){
-    const a=shuffled(list);
-    if(last&&a.join('')===last.join(''))a.push(a.shift());
-    return a;
-  }
   L.valveMarks=['●','◆','✦'];
   const cells=Array.from({length:10},(_,i)=>i+1);
   L.sonarCells=cells;
@@ -28,47 +15,72 @@
     }
   }
   cells.forEach(n=>extend([n]));
-  function experiment(last,legacy){
-    if(legacy)return {valve:2,rhythm:[2,4,6,8],noise:[3,9,1,7]};
-    const valve=shuffled([0,1,2].filter(i=>i!==last?.valve))[0];
-    const rhythm=shuffled(patterns.filter(r=>r.join()!==last?.rhythm?.join()))[0];
-    // Disjoint interference leaves exactly four matches across both traces.
-    const noise=shuffled(cells.filter(n=>!rhythm.includes(n))).slice(0,4);
-    return {valve,rhythm,noise};
-  }
-  L.surveyDefaults=()=>experiment(null,true);
-  // Alternate four north and four east legs. Each axis covers exactly nine steps.
-  function legs(){
-    const cuts=[0,...shuffled([1,2,3,4,5,6,7,8]).slice(0,3).sort((a,b)=>a-b),9];
-    return cuts.slice(1).map((end,i)=>end-cuts[i]);
-  }
   const stops=[4,9,14];
-  function create(last,legacy=false){
-    const symbols=legacy?L.symbols.slice():different(L.symbols,last?.symbols);
-    const order=legacy?[2,0,1]:different([0,1,2],last?.order);
-    const badges=legacy?['✦','◆','●']:shuffled(symbols).slice(0,3);
-    const getCode=()=>order.map(i=>symbols.indexOf(badges[i])).join('');
-    if(last&&(getCode()===last.code||badges.join('')===last.badges.join(''))){
-      badges[0]=symbols.find(x=>!badges.includes(x)&&x!==symbols[Number(last.code[order.indexOf(0)])]&&x!==last.badges[0]);
+  L.surveyDefaults=()=>({valve:2,rhythm:[2,4,6,8],noise:[3,9,1,7]});
+
+  // V1 draw order and inputs are part of the save format.
+  function create(seed,legacy=false){
+    const random=LM.runRandomV1(seed);
+    function shuffled(list){
+      const out=Array.from(list);
+      for(let i=out.length-1;i>0;i--){
+        const j=Math.floor(random()*(i+1));
+        [out[i],out[j]]=[out[j],out[i]];
+      }
+      return out;
     }
-    const code=getCode();
+    function legs(){
+      const cuts=[0,...shuffled([1,2,3,4,5,6,7,8]).slice(0,3).sort((a,b)=>a-b),9];
+      return cuts.slice(1).map((end,i)=>end-cuts[i]);
+    }
+    const symbols=legacy?L.symbols.slice():shuffled(L.symbols);
+    const order=legacy?[2,0,1]:shuffled([0,1,2]);
+    const badges=legacy?['✦','◆','●']:shuffled(symbols).slice(0,3);
+    const code=order.map(i=>symbols.indexOf(badges[i])).join('');
     const route=[90],north=legs(),east=legs();
-    const upFirst=last?last.route[1]!==80:Math.random()<.5;
+    const upFirst=random()<.5;
     for(let i=0;i<4;i++){
       const pair=[[-10,north[i]],[1,east[i]]];
       for(const [delta,count] of upFirst?pair:pair.reverse()){
         for(let j=0;j<count;j++)route.push(route.at(-1)+delta);
       }
     }
-    const digits=Array.from({length:100},()=>Math.floor(Math.random()*10));
+    const digits=Array.from({length:100},()=>Math.floor(random()*10));
     const numbers=legacy?[6,9,3]:shuffled([0,1,2,3,4,5,6,7,8,9]).slice(0,3);
-    if(numbers.join('')===code||numbers.join('')===last?.receiverOrder){
-      numbers[0]=symbols.findIndex((_,n)=>!numbers.includes(n)&&String(n)!==code[0]&&String(n)!==last?.receiverOrder[0]);
+    if(numbers.join('')===code){
+      numbers[0]=symbols.findIndex((_,n)=>!numbers.includes(n)&&String(n)!==code[0]);
     }
     stops.forEach((s,i)=>digits[route[s]]=numbers[i]);
-    return {...experiment(last,legacy),symbols,order,badges,code,route,digits,receiverOrder:numbers.join('')};
+    const rhythm=shuffled(patterns)[0];
+    // Disjoint interference leaves exactly four matches across both traces.
+    const noise=shuffled(cells.filter(n=>!rhythm.includes(n))).slice(0,4);
+    const experiment=legacy?L.surveyDefaults():{valve:Math.floor(random()*3),rhythm,noise};
+    return {...experiment,symbols,order,badges,code,route,digits,receiverOrder:numbers.join('')};
   }
-  L.startRun=(f,prev)=>{f.chart=create(prev?.chart);f.trail=[90];};
+  // Choose a different seed on reset, never adjust the chart using prior state.
+  function repeats(c,last){
+    return c.valve===last.valve||c.code===last.code||c.receiverOrder===last.receiverOrder||
+      c.route[1]===last.route[1]||['symbols','order','badges','rhythm'].some(k=>c[k].join()===last[k].join());
+  }
+  function attach(f,chart){
+    // Runtime-only. JSON saves retain the seed and player inputs.
+    Object.defineProperty(f,'chart',{value:chart,enumerable:false,configurable:true});
+  }
+  L.startRun=(f,prev)=>{
+    let seed=Math.floor(Math.random()*4294967296),chart=create(seed);
+    while(prev?.chart&&repeats(chart,prev.chart)){
+      seed=(seed+1)>>>0;
+      chart=create(seed);
+    }
+    f.seed=seed;
+    f.generatorVersion=1;
+    attach(f,chart);
+    f.trail=[90];
+  };
+  L.restoreSurvey=f=>{
+    // Pre-seed charts cannot be reconstructed. Preserve until the next reset.
+    if(f.generatorVersion===1&&Number.isInteger(f.seed))attach(f,create(f.seed));
+  };
   function guide(chart){
     const parts=[];
     for(let i=1;i<chart.route.length;i++){

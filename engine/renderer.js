@@ -599,6 +599,14 @@ LM.createRenderer = function (canvas, level, images) {
   return {
     setSources: function (stateFn, seenFn) { getState = stateFn; isSeen = seenFn; },
     setView: function (view, instant) {
+      // A portrait overview and landscape rooms have different native bounds.
+      var bounds = view.crop || level.view.crop;
+      if (bounds !== crop) {
+        crop = bounds;
+        tiltYc = crop[1] + crop[3] / 2;
+        cam = { zoom: 1, cx: crop[0] + crop[2] / 2, cy: tiltYc };
+        instant = true;
+      }
       var next = images[view.plate];
       if (next !== plate) {
         prevPlate = instant ? null : plate;

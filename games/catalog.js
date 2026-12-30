@@ -33,6 +33,16 @@ LM.catalog = [
     difficulty: 1
   },
   {
+    id: 'the-building-that-runs-itself',
+    title: { en: 'The Building That Runs Itself', uk: 'Будинок, що працює сам' },
+    description: { en: 'The last residents left years ago. Upstairs, the beds are made and the table is set.', uk: 'Останні мешканці виїхали багато років тому. Нагорі застелені ліжка й накритий стіл.' },
+    feature: { en: 'Explore seven rooms in the present. Follow clues between floors and recover four pieces of a brass mechanism.', uk: 'Дослідіть сім кімнат у сьогоденні. Зіставте знахідки з різних поверхів і зберіть чотири частини латунного механізму.' },
+    prompt: { en: 'Who is keeping the Hearth ready?', uk: 'Хто підтримує «Вогнище» в готовності?' },
+    path: 'games/the-building-that-runs-itself/index.html',
+    thumbnail: 'games/the-building-that-runs-itself/assets/thumbnail.webp',
+    difficulty: 1.5
+  },
+  {
     id: 'the-listening-reef',
     description: { en: 'Deep below the surface, a reef seems to answer every pulse from the observatory.', uk: 'У морських глибинах риф ніби відповідає на кожен імпульс обсерваторії.' },
     feature: { en: 'Your new backpack travels through time. Combine finds from different eras to solve puzzles more intricate than those in previous stories.', uk: 'Тепер у вас є рюкзак, що мандрує в часі. Поєднуйте знахідки з різних епох, щоб розв’язати складніші головоломки, ніж у попередніх історіях.' },

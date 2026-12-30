@@ -15,6 +15,7 @@
   Object.assign(level.initialFacts,{off:false,recorded:false,peaks:[],peakCells:false,inserted:false,flow:0,open:false,partial:false,swarm:true,dense:false,finished:false});
   level.legacySave=f=>!!f&&('scans' in f||'aim' in f||'cable' in f);
   level.migrate=(f,clues,progress)=>{
+    level.restoreSurvey(f);
     const oldGrid=!f.chart;
     if(oldGrid)f.chart=level.survey.create(null,true);
     if(!f.chart.rhythm)Object.assign(f.chart,level.surveyDefaults());

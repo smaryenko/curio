@@ -5,6 +5,16 @@ window.LM = window.LM || {};
 (function () {
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
+  // Mulberry32. Keep this stream stable for saved games. For puzzle variation only.
+  LM.runRandomV1 = function (seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      var n = Math.imul(seed ^ (seed >>> 15), seed | 1);
+      n ^= n + Math.imul(n ^ (n >>> 7), n | 61);
+      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+
   /* ---------- World + timeline ---------- */
   LM.createWorld = function (level) {
     var s;
