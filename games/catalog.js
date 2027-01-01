@@ -51,5 +51,15 @@ LM.catalog = [
     path: 'games/the-listening-reef/index.html',
     thumbnail: 'games/the-listening-reef/assets/station-present.jpg',
     difficulty: 2
+  },
+  {
+    id: 'roman-conspiracy',
+    title: { en: 'The Missing Register', uk: 'Зникла книга' },
+    prompt: { en: 'The archive signed for a book. Why is its case empty?', uk: 'Архів розписався за книгу. Чому футляр порожній?' },
+    description: { en: 'Rome, AD 120. A senator demands an audit. His own seal appears on the order that took the register away.', uk: 'Рим, 120 рік. Сенатор вимагає перевірки. На наказі про видачу книги стоїть його власна печатка.' },
+    feature: { en: 'Spend four points a day exploring Rome. Follow the records and give Aelius your account.', uk: 'Досліджуйте Рим за чотири очки на день. Звірте записи й доповідайте Елію.' },
+    path: 'games/roman-conspiracy/index.html',
+    thumbnail: 'games/roman-conspiracy/assets/D3.webp',
+    difficulty: 2.5
   }
 ];

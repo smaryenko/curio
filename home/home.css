@@ -95,7 +95,20 @@ main {
 }
 .number { top: 18px; left: 16px; padding: 6px 12px; font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
 .solved .number { color: #a4f3d9; }
-.solved .number::before { content: "✓ "; }
+.solved:not([data-coin]) .number::before { content: "✓ "; }
+[data-coin="gold"] { --coin: #ffce58; --coin-position: left; }
+[data-coin="silver"] { --coin: #dae5ef; --coin-position: center; }
+[data-coin="bronze"] { --coin: #df945e; --coin-position: right; }
+.solved[data-coin] .number { color: var(--coin); }
+.solved[data-coin] .number::before {
+  content: "";
+  display: inline-block;
+  vertical-align: -.25em;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: .45em;
+  background: var(--coin-position) center / 300% 100% no-repeat url("../games/roman-conspiracy/assets/roman-coins.png");
+}
 .card-info { top: 11px; right: 11px; z-index: 1; width: 44px; height: 44px; cursor: pointer; color: white; display: grid; place-items: center; }
 .card-info svg { width: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .body, .card-back { padding: clamp(17px, 1.6vw, 25px); }

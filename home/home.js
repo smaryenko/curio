@@ -228,7 +228,14 @@
       card.link.classList.toggle('solved', solved);
       var action = solved ? 'revisit' : save && save.world ? 'resume' : 'play';
       card.link.querySelectorAll('.play').forEach(function (button) { button.textContent = T(action); });
-      if (solved) card.link.setAttribute('aria-description', T('solvedStatus'));
+      var coin = solved && save.puzzle.coin;
+      if (coin === 'gold' || coin === 'silver' || coin === 'bronze') {
+        card.link.dataset.coin = coin;
+      } else {
+        card.link.removeAttribute('data-coin');
+      }
+      if (solved) card.link.setAttribute('aria-description',
+        T(card.link.dataset.coin ? coin + 'CoinStatus' : 'solvedStatus'));
       else card.link.removeAttribute('aria-description');
     });
     document.getElementById('solved-count').textContent = T('progress', { a: total, b: count });

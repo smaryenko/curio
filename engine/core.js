@@ -15,6 +15,19 @@ window.LM = window.LM || {};
     };
   };
 
+  // Shared by the game controller and standalone room previews.
+  LM.contentSignature = function(c) {
+    // English source text, so the signature (and saved 'seen' state) does not depend on the language.
+    var E = LM.i18n.en;
+    var src = (E(c.title) || '') + '|' + (E(c.body) || '') + '|' +
+      (c.doc ? JSON.stringify(E(c.doc)) : '') + '|' +
+      (c.actions || []).map(function (a) { return a.id + (a.closeup ? '>' + a.closeup : ''); }).join(',') + '|' +
+      (c.clues || []).join(',');
+    var h = 5381; // djb2: short stable key for localStorage
+    for (var i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  };
+
   /* ---------- World + timeline ---------- */
   LM.createWorld = function (level) {
     var s;

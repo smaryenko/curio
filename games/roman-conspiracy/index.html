@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rome · Curio</title>
+<meta name="theme-color" content="#181310">
+<link rel="icon" href="../../assets/brand/favicon-32.png">
+<link rel="stylesheet" href="../../assets/brand/brand.css?v=30">
+<link rel="stylesheet" href="../../engine/style.css?v=50">
+<link rel="stylesheet" href="../../engine/language.css">
+<link rel="stylesheet" href="rome.css?v=dusk25">
+</head>
+<body data-level="roman-conspiracy" data-home="../../index.html">
+<button id="rest"><span id="day"></span><span id="points"></span></button>
+<div id="world" style="visibility:hidden">
+ <div id="atlas" aria-hidden="true"></div>
+ <div id="room-art" hidden></div>
+ <span id="canvas-slot"></span>
+ <div id="districts" aria-hidden="true"></div>
+ <div id="names" aria-hidden="true"><span id="hero"></span><span id="resident"></span></div>
+ <div id="objects" hidden></div>
+ <button id="exit" class="icon-btn glass" hidden>←</button>
+
+
+ <div id="travel" role="status" hidden></div>
+</div>
+<section id="actions" class="glass" hidden>
+ <article id="paper" hidden aria-live="polite">
+   <div id="portraits"></div>
+   <div class="speech"><strong id="who"></strong><p id="words"></p></div>
+   <div class="pages"><button id="leave">×</button><span id="counter"></span><button id="previous">‹</button><button id="next"></button></div>
+ </article>
+ <div class="choices"><button id="talk"></button><button id="inspect"></button><button id="report" hidden></button></div>
+</section>
+<dialog id="caseSheet" aria-labelledby="heading">
+ <div id="sheetPage">
+ <div class="sheetHead">
+  <div class="sheetTitle"><small id="kicker"></small><h2 id="heading"></h2></div>
+  <div id="pager" hidden><span id="pageCount"></span><button id="prevLine">‹</button><button id="nextLine">›</button></div>
+  <button id="close">×</button>
+ </div><div id="detail"></div><div id="options"></div>
+ </div>
+</dialog>
+<script src="../../engine/core.js"></script>
+<script src="../../engine/i18n.js"></script>
+<script src="../../engine/strings.js?v=3"></script>
+<script src="../../engine/ui.js?v=39"></script>
+<script src="controls.js?v=map2"></script>
+<script src="../../engine/debug.js"></script>
+<script src="rooms.js?v=city23"></script>
+<script src="places.js?v=city24"></script>
+<script src="objects.js?v=case19"></script>
+
+<script src="street.js"></script>
+<script src="life.js"></script>
+<script src="dialogue.js?v=case19"></script>
+<script src="case.js?v=page22"></script>
+<script src="records.js?v=case19"></script>
+<script src="exhibits.js?v=weights17"></script>
+<script src="deductions.js?v=case19"></script>
+<script src="investigation.js?v=city23"></script>
+<script src="navigation.js?v=facing26"></script>
+</body></html>

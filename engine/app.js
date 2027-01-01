@@ -168,16 +168,7 @@
   // the signature changes, the object is unseen again and its pulse marker returns.
   // An object may also define seenVariant(view, hasClue, state) to add its own condition.
   function contentSignature(id) {
-    var c = world.inspectAtRest(id) || {};
-    // English source text, so the signature (and saved 'seen' state) does not depend on the language.
-    var E = LM.i18n.en;
-    var src = (E(c.title) || '') + '|' + (E(c.body) || '') + '|' +
-      (c.doc ? JSON.stringify(E(c.doc)) : '') + '|' +
-      (c.actions || []).map(function (a) { return a.id + (a.closeup ? '>' + a.closeup : ''); }).join(',') + '|' +
-      (c.clues || []).join(',');
-    var h = 5381; // djb2: short stable key for localStorage
-    for (var i = 0; i < src.length; i++) h = ((h << 5) + h + src.charCodeAt(i)) | 0;
-    return (h >>> 0).toString(36);
+    return LM.contentSignature(world.inspectAtRest(id) || {});
   }
   function seenKey(id) {
     var o = level.objects.filter(function (x) { return x.id === id; })[0];

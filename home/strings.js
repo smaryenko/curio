@@ -26,6 +26,9 @@ LM.i18n.strings({
     uk: 'Помітили помилку чи маєте ідею для нової таємниці? Напишіть мені.' },
   writeToMe: { en: 'Write to me', uk: 'Напишіть мені' },
   website: { en: 'My personal website', uk: 'Мій сайт' },
+  goldCoinStatus: { en: 'Mystery solved · Gold coin', uk: 'Таємницю розгадано · Золота монета' },
+  silverCoinStatus: { en: 'Mystery solved · Silver coin', uk: 'Таємницю розгадано · Срібна монета' },
+  bronzeCoinStatus: { en: 'Mystery solved · Bronze coin', uk: 'Таємницю розгадано · Бронзова монета' },
   solvedStatus: { en: 'Mystery solved', uk: 'Таємницю розгадано' },
   difficulty: { en: 'Difficulty {d} of 3', uk: 'Складність {d} з 3' }
 });
