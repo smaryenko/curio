@@ -534,7 +534,7 @@ LM.createRenderer = function (canvas, level, images) {
   }
 
   // Fade the plate's borders into the page background so there is no hard image edge.
-  var BG = '9,11,22';
+  var BG = level.view.backgroundRGB || '9,11,22';
   function featherEdges() {
     var W = level.view.imageSize[0], H = level.view.imageSize[1], f = Math.min(W, H) * 0.16;
     var sides = [[0, 0, f, 0, 0, 0, f, H], [W, 0, W - f, 0, W - f, 0, f, H], [0, 0, 0, f, 0, 0, W, f], [0, H, 0, H - f, 0, H - f, W, f]];
@@ -563,7 +563,7 @@ LM.createRenderer = function (canvas, level, images) {
     if (st.view && st.view.period !== tunePeriod) selectTune(st.view.period); // each period has its own look
     var s = scale();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#090b16';
+    ctx.fillStyle = 'rgb(' + BG + ')';
     ctx.fillRect(0, 0, cssW, cssH);
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (vcx() - cam.cx * s), dpr * (vcy() - cam.cy * s));
     updateLook(t);

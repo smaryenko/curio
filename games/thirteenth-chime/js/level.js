@@ -274,10 +274,10 @@
     startPeriod:'present', startScene:'square',
     scenes:{square:{name:t('Clock Tower Square','Площа годинникової вежі')}, chamber:{parent:'square',name:t('Control chamber · ↑ Back to square','Машинна зала · ↑ На площу')}},
     initialFacts:{ventilationSupplyRerouted:false,cycles:0,blackoutSeen:false}, transient:{phase:'idle',observed:false,run:0},
-    view:{ imageSize:[1240,832],crop:[30,0,1180,832],maxZoom:3.5,
+    view:{ backgroundRGB:'22,21,21', imageSize:[1240,832],crop:[30,0,1180,832],maxZoom:3.5,
       tune: {
         past: { saturation: 10, temperature: 23, vignette: 10, sharpness: 35 },
-        present: { brightness: -5, contrast: 10, highlights: 18, saturation: 10, sepia: 20, sharpness: 35 }
+        present: { brightness: 5, contrast: 7, shadows: 8, highlights: 18, saturation: 10, sepia: 20, sharpness: 35 }
       },
       grade:s=>s.period === 'present' ? {cool:{color:'#becff7',strength:.13}} : null
     },

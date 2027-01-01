@@ -73,6 +73,18 @@ main {
 }
 .thumb { overflow: hidden; border-radius: 22px 22px 0 0; position: absolute; inset: 0 0 23%; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform .65s ease; }
+.chime-preview { container-type:size; }
+.square-plate {
+  position:absolute; left:50%; top:50%; translate:-50% -50%;
+  width:max(100cqw, 149.04cqh); aspect-ratio:1240/832;
+  transition:transform .65s ease;
+}
+.square-plate img { display:block; filter:brightness(1.05) contrast(1.07) saturate(1.1) sepia(.2); }
+.square-plate::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse, #9fb6da0a 40%, #16151599);
+}
 .thumb::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(#060b1e44, transparent 30%, #10182a22 48%, #10182ae8 86%, #10182a);
@@ -106,7 +118,7 @@ main {
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 @media (hover: hover) {
   #games li:hover { transform: translateY(-5px); }
-  .card:hover .thumb img { transform: scale(1.045); }
+  .card:hover .thumb > img, .card:hover .square-plate { transform: scale(1.045); }
   .card:hover .card-face::after { border-color: #ffda9999; }
   .card-info:hover, .utilities #info-toggle:hover { background: #34425a; }
 }
@@ -227,5 +239,5 @@ main button[aria-controls="games"] {
   #games { --visible: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #games li, .card-inner, .thumb img, .card-face::after { transition: none; }
+  #games li, .card-inner, .thumb img, .square-plate, .card-face::after { transition: none; }
 }

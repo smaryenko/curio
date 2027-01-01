@@ -1,3 +1,5 @@
+body { --bg:#161515; }
+.stage::after { background:linear-gradient(180deg,rgba(11,12,14,.44),transparent 18%,transparent 80%,rgba(12,11,11,.52)); }
 /* Only nested journal documents need space reserved inside their parent. */
 .sheet:has(.sheet-layer .reading) { min-height: min(78dvh, 690px); }
 @media (min-width: 760px) {

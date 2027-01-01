@@ -56,7 +56,13 @@
     var th = document.createElement('div'); th.className = 'thumb';
     var img = document.createElement('img'); img.src = g.thumbnail; img.alt = ''; img.draggable = false;
     var meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = duration(g.difficulty);
-    th.appendChild(img);
+    if (g.id === 'thirteenth-chime') {
+      th.classList.add('chime-preview');
+      var square = document.createElement('div');
+      square.className = 'square-plate';
+      square.appendChild(img);
+      th.appendChild(square);
+    } else th.appendChild(img);
     var body = document.createElement('div'); body.className = 'body';
     var h = document.createElement('h3'); h.textContent = T(g.title);
     var p = document.createElement('p'); p.textContent = T(g.prompt);

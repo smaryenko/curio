@@ -51,9 +51,21 @@
       c.fillStyle='#ffe3a7'; c.fillText(text,x,y);
       c.restore();
     }
+    const past = v.period === 'past';
+    // Darken the cloth toward the edges without tinting the centre of the model.
+    c.save();
+    c.translate(310,210);
+    c.scale(1.37,1);
+    const edge = c.createRadialGradient(0,0,95,0,0,235);
+    edge.addColorStop(0,'rgba(19,18,19,0)');
+    edge.addColorStop(1,past?'rgba(26,22,20,.62)':'rgba(15,18,22,.58)');
+    c.fillStyle=edge;
+    c.fillRect(-230,-212,460,420);
+    c.restore();
+
     // Drifting layers are clipped to the backdrop, leaving the clues sharp.
     function mist() {
-      const strength = fx.amount('mist');
+      const strength = fx.amount('mist') * (past ? .38 : .55);
       if (!strength) return;
       c.save();
       c.beginPath();
@@ -68,7 +80,7 @@
         const x=((i*197+t*(6+i%4))%1000)-190;
         const y=95+(i*79)%260+10*Math.sin(t*.28+i);
         c.save(); c.translate(x,y); c.scale(1,.17+.05*Math.cos(t*.3+i));
-        glow(0,0,105+i%4*22,'#83adc7',strength*(.055+.025*Math.sin(t*.6+i)));
+        glow(0,0,105+i%4*22,past?'#ad9e8e':'#8c9cae',strength*(.055+.025*Math.sin(t*.6+i)));
         c.restore();
       }
       c.restore();
@@ -101,11 +113,10 @@
     }
     if (v.scene === 'square') {
       mist();
-      const past = v.period === 'past';
-      const warmth = fx.amount('workshop')*(past ? .9 : .22);
+      const warmth = fx.amount('workshop')*(past ? .52 : .12);
       c.save(); c.globalCompositeOperation='screen';
       const flicker=.84+.08*Math.sin(3*t)+.06*Math.sin(7.7*t);
-      glow(258,217,58,past?'#ffad4c':'#94b9ed',warmth*flicker);
+      glow(258,217,39,past?'#ffad4c':'#94b9ed',warmth*flicker);
       glow(187,231,20,past?'#ffac49':'#789ec5',warmth*flicker);
       glow(253,238,32,'#ffb858',warmth*.36);
       c.restore();
@@ -169,6 +180,13 @@
       }
       if (stroke || strike) label(385,113,strike ? 'XIII' : String(beat+1));
     } else {
+      // A restrained reflection on the brass selector and copper vessel.
+      c.save();
+      c.globalCompositeOperation='soft-light';
+      const brass = (past ? .48 : .16) * fx.amount('glow');
+      glow(315,202,52,'#ffb96b',brass);
+      glow(455,158,43,'#ffac62',brass*(v.routed ? 1 : .55));
+      c.restore();
       label(390,49,LM.t({en:'↑ Square',uk:'↑ Площа'}));
       if (stroke || strike) label(311,109,strike ? 'XIII' : String(beat+1));
       motes(125,287,360,182,fx.amount('dust'));
