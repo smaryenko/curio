@@ -79,7 +79,8 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
 #atlas{overflow:hidden;border-radius:22px;position:absolute;inset:0 auto auto 0;width:1254px;height:1254px;transform-origin:0 0;pointer-events:none}
 #atlas img{position:absolute;width:25%;height:25%}
 #districts{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#districts span{position:absolute;left:0;top:0;white-space:nowrap;border-radius:6px;border:1px solid #e6bb77;background:#302019f5;color:#fff3d8;text-align:center;font:bold 13px/27px Georgia,serif;height:29px;min-width:40px}
+#districts span{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;white-space:nowrap;border-radius:6px;border:1px solid #e6bb77;background:#302019f5;color:#fff3d8;text-align:center;font:bold 13px/15px Georgia,serif;min-height:32px;padding:2px 3px;box-sizing:border-box}
+#districts span.compact{font-size:clamp(11px,3vw,13px);line-height:13px;white-space:normal;overflow-wrap:anywhere;hyphens:auto;text-wrap:balance;min-height:40px}
 #districts .here{background:#f7dfa7;color:#392514}
 #room-art{position:absolute;top:0;left:0;pointer-events:none;transform-origin:0 0;width:1254px;height:1254px}
 

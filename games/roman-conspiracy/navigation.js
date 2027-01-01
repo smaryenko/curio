@@ -344,37 +344,29 @@
     actors.sort((a,b)=>a.point[1]-b.point[1]);
     for(const {id,point} of actors) actor(id,point,(135+point[1]*.065)*actorScale);
   }
-  const shortNames={
-    A1:t('Well','Криниця'), B1:t('Gardens','Сади'), C1:t('Temple','Храм'), D1:t('Treasury','Скарбниця'),
-    A2:t('Smith','Кузня'), B2:t('Forum','Форум'), C2:t('Office','Магістрат'), D2:t('Archive','Архів'),
-    A3:t('Market','Ринок'), B3:t('Tavern','Таверна'), C3:t('Grain Stores','Зерносховище'), D3:t('Docks','Пристань'),
-    A4:t('Villa','Вілла'), B4:t('Baths','Терми'), C4:t('Carts','Вози'), D4:t('House','Дім')
-  };
-  // Text stays in screen pixels. Anchor each label to the tile's top centre.
+  // The keyboard list supplies the same names. Measure once, never during a pinch.
   const labelNodes=destinations.map(p=>{
     const node=document.createElement('span');
+    node.textContent=p.name;
     $('districts').append(node);
     ctx.font='bold 13px Georgia';
-    const choices=[p.name,shortNames[p.block],p.address].map(text=>({
-      text,width:Math.max(40,Math.ceil(ctx.measureText(text).width)+14)
-    }));
-    return {p,node,choices,col:'ABCD'.indexOf(p.address[0]),row:Number(p.address[1])-1};
+    const width=Math.ceil(ctx.measureText(p.name).width)+16;
+    return {p,node,width,col:'ABCD'.indexOf(p.address[0]),row:Number(p.address[1])-1};
   });
-  function label({p,node,choices,col,row}) {
+  function label({p,node,width,col,row}) {
     const side=tile*scale;
     const [x,y]=screen(col*tile,row*tile);
     const edge=Math.max(x,0),end=Math.min(x+side,w);
-    const available=end-edge-4;
-    const choice=choices.find(c=>c.width<=available);
-    node.hidden=!choice||y>h-31||y+side<32;
-    if(node.hidden) return;
-    const {text,width}=choice;
-    const left=bound(x+(side-width)/2,edge+2,end-width-2);
-    const top=bound(y+5,2,Math.min(h,y+side)-30);
-    if(node.textContent!==text) {
-      node.textContent=text;
-      node.style.width=width+'px';
-    }
+    const available=Math.floor(end-edge)-4;
+    const compact=width>available;
+    const height=compact?46:32;
+    node.hidden=available<Math.min(60,Math.floor(side)-5)||Math.min(h,y+side)-Math.max(0,y)<height+4;
+    if(node.hidden)return;
+    const size=Math.min(width,available);
+    const left=bound(x+(side-size)/2,edge+2,end-size-2);
+    const top=bound(y+5,2,Math.min(h,y+side)-height-2);
+    node.style.width=size+'px';
+    node.classList.toggle('compact',compact);
     node.classList.toggle('here',p===current());
     node.style.transform='translate3d('+Math.round(left)+'px,'+Math.round(top)+'px,0)';
   }
@@ -438,18 +430,26 @@
     choose(destinations[Math.floor(point[1]/tile)*4+Math.floor(point[0]/tile)]);
   }
   const pointers=new Map();
-  let origin,dragged=false;
+  let origin,dragged=false,tappedPlace=null;
   function local(e) {
     const r=canvas.getBoundingClientRect();
     return [e.clientX-r.left,e.clientY-r.top];
   }
-  canvas.onpointerdown=e=>{
+  function startGesture(e,place=null){
     if(motion || e.button!==0) return;
     wheelTarget=null;
+    tappedPlace=place;
     canvas.setPointerCapture(e.pointerId);
     origin=local(e);pointers.set(e.pointerId,origin);
     dragged=pointers.size>1;
-  };
+  }
+  canvas.onpointerdown=e=>startGesture(e);
+  for(const {node,p} of labelNodes){
+    // Capture on the map so a drag or pinch starting on text remains a map gesture.
+    node.onpointerdown=e=>startGesture(e,p);
+    node.onwheel=e=>canvas.onwheel(e);
+    node.onclick=e=>{if(e.detail===0&&!motion&&!roomView()&&!sheet.open)choose(p);};
+  }
   canvas.onpointermove=e=>{
     const old=pointers.get(e.pointerId);
     if(!old) return;
@@ -458,13 +458,15 @@
     if(pointers.size===2) {
       const other=[...pointers.values()].find(v=>v!==p);
       zoom((distance(p,other)/Math.max(1,distance(old,other)))**1.65,(p[0]+other[0])/2,(p[1]+other[1])/2);
-    } else if(!motion && (dragged||distance(p,origin)>6)) {
+    } else if(!motion && (dragged||distance(p,origin)>(e.pointerType==='touch'?10:6))) {
       dragged=true;
       camera(cx-(p[0]-old[0])/scale,cy-(p[1]-old[1])/scale,scale);
     }
   };
   canvas.onpointerup=e=>{
-    if(pointers.delete(e.pointerId)&&!dragged&&!motion) tap(...local(e));
+    if(!pointers.delete(e.pointerId)||dragged||motion)return;
+    if(tappedPlace)choose(tappedPlace);
+    else tap(...local(e));
   };
   canvas.onpointercancel=e=>pointers.delete(e.pointerId);
   let wheelTarget=null;
@@ -525,14 +527,31 @@
     save();
     investigation.inspect(object);
   }
+  // Travel opens on pointerup. Its follow-up click can land on the newly
+  // opened dialog or backdrop, especially from the first and last map rows.
+  function onBackdrop(e){
+    if(e.target!==sheet)return false;
+    const r=sheet.getBoundingClientRect();
+    return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom;
+  }
+  let backdropPress=false,mapPress=false;
+  document.addEventListener('pointerdown',e=>{
+    mapPress=!sheet.open&&(e.target===canvas||$('districts').contains(e.target));
+    backdropPress=sheet.open&&onBackdrop(e);
+  },true);
+  document.addEventListener('pointercancel',()=>{backdropPress=mapPress=false;},true);
   document.addEventListener('click',e=>{
+    const dismiss=backdropPress,fromMap=mapPress;
+    backdropPress=mapPress=false;
+    if(fromMap&&sheet.open&&sheet.contains(e.target)&&e.detail!==0){
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if(sheet.open) {
-      if(e.target===sheet) {
-        const r=sheet.getBoundingClientRect();
-        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) {
-          investigation.leaveJournal();
-          sheet.close();
-        }
+      if(dismiss&&onBackdrop(e)){
+        investigation.leaveJournal();
+        sheet.close();
       }
       return;
     }
