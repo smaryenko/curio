@@ -8,7 +8,7 @@ LM.romeDialogue = {
     ['You carried that great thing with one hand?','І ти несла таку важезну річ однією рукою?'],
     ['I did. I’ve put that book away a hundred times, Marcus. I always set the lamp down first. How could I have missed it?','Так. Марку, я сотню разів клала ту книгу на місце. І завжди спершу ставила лампу. Як же я не помітила?'],
     ["You put your own seal on the strap this morning. Will you lift it with me?","Сьогодні вранці ти опечатала ремінець. Знімеш печатку при мені?"],
-    ["Of course. Smell that resin? The priests burn it beside the offering lamps. When I was a girl I carried copies of sealed orders up those steps for safekeeping.","Звісно. Чуєш запах смоли? Жерці палять її біля жертовних ламп. Дівчинкою я носила тими сходами на зберігання копії наказів із печатками."]
+    ["Of course. Here, smell the strap. That’s the resin my brother brings home on his clothes. He tends the brazier at the Temple.","Звісно. Ось, понюхай ремінець. Так пахне одяг мого брата, коли він повертається з храму. Він там доглядає жаровню."]
   ],
   warehouse:[
     ['Cassian, a moment. I’m here about a delivery to the archive.','Кассію, маєш хвилинку? Я щодо доставки до архіву.'],
@@ -51,10 +51,10 @@ LM.romeDialogue = {
     ['When someone like you comes along and calls it a conversation.','Коли заходить хтось на кшталт тебе й називає це розмовою.']
   ],
   'visit-C1':[
-    ['Do you have to light all these lamps yourself?','Тобі доводиться запалювати всі ці лампи самотужки?'],
-    ['Every morning. Then I spend an hour cleaning the altar.','Щоранку. Потім ще годину чищу вівтар.'],
-    ["Do you still keep the city’s copies of sealed orders up here?","Ви й досі зберігаєте тут міські копії наказів із печатками?"],
-    ["In a cedar box. I found the lid open and four scraps stuck to the wax. Whoever tried to burn them chose a lamp that had run dry.","У кедровій скриньці. Кришка була відкрита, а до воску прилипли чотири клаптики. Хтось хотів їх спалити, але в лампі скінчилася олія."]
+    ["Julia says you’re her brother. Did anyone come in with a case last night?","Юлія сказала, що ти її брат. Учора ввечері сюди хтось заходив із футляром?"],
+    ["A porter, just before we shut the doors. He set it beside the brazier. I thought he’d come to make an offering.","Носій, перед самим закриттям. Поставив футляр біля жаровні. Я думав, він прийшов принести жертву."],
+    ["What did he put on the coals?","Що він кинув на вугілля?"],
+    ["A whole bundle of receipts. The cord caught fire, but I’d already banked the coals. I pulled out what I could. He was gone by then.","Цілу в’язку розписок. Мотузка зайнялася, та я вже присипав вугілля попелом. Витяг, що зміг. А носія вже й слід прохолов."]
   ],
   'visit-D1':[
     ["Why does an Archive daybook end up here with the city’s money?","Чому журнал архіву опинився тут, серед міських грошей?"],

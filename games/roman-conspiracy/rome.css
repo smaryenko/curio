@@ -34,7 +34,11 @@
 #kicker{display:block;color:var(--gold);font:600 10px/1.6 system-ui;letter-spacing:2px;text-transform:uppercase}
 #close,.pages button{display:grid;place-items:center;padding:0;line-height:1}
 #caseSheet .sheetHead h2{font-family:Fraunces,Georgia,serif}
-#caseSheet .sheetHead{position:sticky;top:-16px;background:var(--panel-top);z-index:1;border-radius:8px}
+/* The title and controls sit outside the scrolling content. */
+#caseSheet[open]{display:flex;flex-direction:column;overflow:hidden}
+#caseSheet .sheetHead,#caseSheet #options{flex:none}
+#caseSheet #detail{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ad895e transparent;padding:3px}
+#caseSheet #detail :focus-visible{outline-offset:-2px}
 #caseSheet #detail:last-of-type{margin-bottom:0}
 #caseSheet:has(#options:empty) #detail{margin-bottom:0}
 @media(max-height:520px) and (max-width:720px){
@@ -67,7 +71,9 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
 #options button:not(.primary){border-color:#b08a5e;color:#ffe9c4}
 .lm-debug{position:fixed;top:0;left:0;max-height:95vh;overflow:auto;background:#181818;padding:10px;z-index:10}
 .lm-debug-row{display:flex;justify-content:space-between}
-#exit{font-size:24px;position:absolute;left:0;top:0;width:44px;height:44px;
+/* The arrow shares the room camera. Never tween its screen position. */
+#room-art:empty ~ #exit{visibility:hidden}
+#exit{transition:background-color .2s,color .2s;font-size:24px;position:absolute;left:0;top:0;width:44px;height:44px;
   background:#302019e8;border:1px solid var(--gold);color:#fff3d8;box-shadow:0 2px 7px #160c0799}
 #exit:hover,#exit:focus-visible{background:var(--gold);color:var(--ink)}
 #atlas{overflow:hidden;border-radius:22px;position:absolute;inset:0 auto auto 0;width:1254px;height:1254px;transform-origin:0 0;pointer-events:none}
@@ -180,7 +186,7 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
   max-height:calc(100dvh - var(--control-space) - 6px);
   background:linear-gradient(120deg,#322016,#493023 65%,#291b15);padding:10px 13px
 }
-#caseSheet:has(.caseText img) .sheetHead{position:sticky;top:-10px;background:var(--panel-top);z-index:1;border-radius:6px;padding:2px 4px}
+#caseSheet:has(.caseText img) .sheetHead{padding:2px 4px}
 #caseSheet:has(.caseText img) h2{color:#ffe2ae}
 #caseSheet:has(.caseText img) #detail{margin:8px 0}
 .caseText:has(img){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:14px;
@@ -207,14 +213,31 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
 .timelineActions button{padding:5px 12px}
 .daybook .evidenceStatus{font-size:clamp(12px,2.7vw,15px)}
 #detail select{width:100%;padding:10px;color:var(--text);background:var(--panel-top);border:1px solid var(--gold);border-radius:8px}
-.sealPieces{max-width:76dvh;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#caseSheet .sealPieces button{position:relative;overflow:hidden;aspect-ratio:1/2.65;max-height:44dvh;width:100%;min-width:0;background:#211711;border-color:#946f45}
-.sealPieces .evidenceArt{position:absolute;width:400%;height:137%;aspect-ratio:auto;top:-26%}
-.sealPieces strong{position:absolute;inset:auto 0 0;padding:5px 0;background:#453123;color:#ffe1a0;white-space:pre;font:700 clamp(16px,4vw,25px)/1.2 Georgia,serif;word-spacing:clamp(6px,3vw,24px)}
-#caseSheet .sealPieces button[aria-pressed=true]{background:#684527;border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
-.sealPieces.joined{gap:0}
-#caseSheet .joined button:disabled{opacity:1;border:0;border-radius:0}
-.joined strong{display:none}
+.orderBoard .evidenceLead{grid-template-columns:58px 1fr;gap:8px;margin:0;font-size:14px}
+.orderBoard .orderTag{color:#ffe1a0;white-space:pre-wrap;text-align:center;margin:6px 0}
+.orderGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.orderGrid>div{display:grid;gap:4px;min-width:0}
+.orderGrid b{font:600 13px/1.5 system-ui;color:var(--gold)}
+#caseSheet .orderGrid button{
+  display:grid;grid-template-columns:1em 1fr 1em;align-items:center;
+  min-width:0;padding:0 3px;border-color:#96704d;background:#443024;
+  font:700 clamp(13px,3.8vw,18px)/1 Georgia,serif;white-space:nowrap
+}
+.orderGrid small{color:#ebc58a;font:600 12px system-ui}
+#caseSheet .orderGrid button:disabled{opacity:1;cursor:default}
+#caseSheet .orderGrid button:enabled:hover{border-color:var(--gold)}
+#caseSheet .orderGrid button[aria-pressed=true]{color:#291809;background:#efcf97;border-color:#ffedc5}
+.orderGrid [aria-pressed=true] small{color:#573521}
+.orderBoard .evidenceStatus:empty{display:none}
+.orderBoard .timelineActions{margin-top:8px}
+.netWeights{margin-top:6px}
+.netWeights input{min-width:0;width:100%;min-height:44px;text-align:center;color:var(--text);font:16px system-ui;background:#241912;border:1px solid #aa8155;border-radius:7px}
+.netWeights input::placeholder{color:var(--muted)}
+#caseSheet button[data-sequence]{position:relative}
+#caseSheet button[data-sequence][aria-pressed=true]::after{
+  content:attr(data-sequence);position:absolute;right:2px;top:2px;background:#f7d593;color:#352315;
+  width:21px;border-radius:50%;font:700 14px/21px system-ui
+}
 .evidenceStatus button{padding:6px 12px}
 
 @media(max-height:520px),(max-width:540px){
@@ -295,12 +318,11 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
 /* The journal cover stays still while the two faces turn. */
 #caseSheet.journalFrame[open]{
   width:min(var(--journal-width),94vw);height:min(var(--journal-height),85dvh);
-  padding:clamp(12px,2vw,17px);overflow-x:hidden;overflow-y:auto
+  padding:clamp(12px,2vw,17px);overflow:hidden
 }
 #caseSheet.journalFrame[data-journal-child] #close{
   padding:0 10px;min-height:44px;white-space:nowrap;font:600 14px/1 system-ui;color:var(--gold)
 }
-#caseSheet.journalFrame[data-journal-child] .sheetHead{top:0}
 #caseSheet.journalFrame[data-journal-child] #detail{clear:both}
 #sheetPage{display:contents}
 #caseSheet.turning{overflow:hidden}
@@ -312,3 +334,17 @@ dialog::backdrop{background:radial-gradient(ellipse,#29180d55,#100a07a6)}
   content:"";position:absolute;inset:0;border-radius:8px;
   background:linear-gradient(100deg,#ffdb9110,transparent 36%,#14090419)
 }
+
+/* Keep the same flex layout on both sides of the page turn. */
+#caseSheet[open].turning #sheetPage{display:flex;flex-direction:column;min-height:0;flex:1 1 auto}
+#caseSheet:has(.orderBoard):not(.journalFrame){height:min(740px,85dvh)}
+#caseSheet #detail:has(.orderBoard){flex:1;margin:7px 0 0}
+.orderBoard{display:flex;flex-direction:column;height:100%}
+.orderBoard .orderGrid{
+  flex:1 1 auto;min-height:118px;overflow-y:auto;overscroll-behavior:auto;
+  scrollbar-width:thin;scrollbar-color:#ad895e transparent;padding-right:4px
+}
+.orderGrid>div{grid-auto-rows:max-content;align-content:start}
+.orderGrid b{position:sticky;top:0;z-index:1;background:#34261e;padding:3px 0}
+.orderBoard .evidenceStatus{font-size:13px;min-height:0;margin:5px 0 0}
+.orderBoard .evidenceLead,.orderBoard .orderTag,.orderBoard .timelineActions,.orderBoard .evidenceStatus{flex:none}

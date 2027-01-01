@@ -207,7 +207,7 @@
       $('options').append(b);
     }
     sheet.showModal();
-    sheet.scrollTop=0;
+    $('detail').scrollTop=0;
   }
   const cancel=[t('Cancel','Скасувати'),()=>{}];
   function rest(next) {

@@ -28,6 +28,10 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     delete p.copiedSlips;
     save();
   }
+  if((d.temple||d.sealPieces)&&!has('scope')&&!has('scraps')){
+    p.cards.push('scraps');
+    save();
+  }
   // Only reactivate an inspected object when its use actually changes.
   function reopen(location,...ids){
     const place=places.find(v=>v.id===location);
@@ -37,8 +41,10 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
   function file(id){
     if(has(id))return;
     if(id==='split'&&has('slips'))p.cards[p.cards.indexOf('slips')]='split';
+    else if(id==='scope'&&has('scraps'))p.cards[p.cards.indexOf('scraps')]='scope';
     else p.cards.push(id);
     if(id==='julia'&&!has('shelf'))reopen('archive','case');
+    if(id==='shelf'&&!has('scope'))reopen('visit-C1','wax');
     if(id==='cassian'&&!has('split'))reopen('warehouse','slips','scale');
     if((id==='slips'||id==='shelf')&&!has('split'))reopen('warehouse','scale');
     if((id==='gardener'||id==='split')&&!has('garden'))reopen('garden','tablet');
@@ -55,6 +61,7 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     if((id==='split'||id==='garden')&&!has('porter')&&!has('reply')&&state.discoveries['warehouse.object']){
       actions.unshift([t('Porter’s note','Записка носія'),()=>read('porter')]);
     }
+    if(id==='shelf'&&(has('scraps')||d.temple)&&!has('scope'))actions.push([t('Compare receipts','Звірити розписки'),()=>restoreOrder()]);
     if(id==='shelf'&&has('slips')&&p.balanceSeen&&has('cassian'))actions.unshift([t('Compare copied slips','Звірити копії накладних'),()=>scales()]);
     if(id==='split'&&p.copiedTablet&&!has('garden'))actions.unshift([t('Compare copied accounts','Звірити копії рахунків'),tablet]);
     const image={shelf:'parcel',scope:'seal',late:'ledger',split:'balance',porter:'slip',reply:'letter',garden:'tablet',wrap:'parcel',book:'ledger',fees:'coins',objection:'letter',denial:'slip'}[id];
@@ -71,50 +78,75 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
   }
   const board=(...args)=>LM.romanExhibits.board(...args);
   const symbol=m=>marks[m];
-  const joins=['◆',symbol(g.shell),symbol(g.insert),symbol(g.other),'✚'];
-  function restoreOrder(){
+  // Each column is shuffled separately. A draft stores the displayed positions only.
+  function restoreOrder(browse=false){
     if(has('scope'))return read('scope');
-    const order=d.sealPieces??g.sealPieces.slice();
-    let first=null;
-    const el=LM.ui.el,clue=el('div',{class:'evidenceBoard'});
-    const row=el('div',{class:'sealPieces'});
-    const status=el('div',{role:'status',class:'evidenceStatus'});
-    const prompt=t('The four scorched pieces carry a single seal. Swap two at a time to join the matching edges and recover the terms of the order.',
-      'На чотирьох обгорілих клаптиках одна печатка. Міняй їх місцями попарно, щоб з’єднати однакові знаки на краях і відновити текст наказу.');
-    clue.append(el('p',null,prompt),row,status);
-    function paint(){
-      for(const [i,button] of Array.from(row.children).entries()){
-        const piece=order[i];
-        button.setAttribute('aria-pressed',String(first===i));
-        button.firstChild.style.left=(-100*piece)+'%';
-        button.lastChild.textContent=joins[piece]+' '+joins[piece+1];
-        button.ariaLabel=t('Piece ','Частина ')+(i+1)+' · '+button.lastChild.textContent;
-      }
-      status.textContent=first===null?t('Start with ◆ on the left. Finish with ✚ on the right.','Ліворуч має бути ◆, праворуч ✚.'):t('Select a second piece to swap.','Обери другу частину для обміну.');
+    file('scraps');
+    const title=records.scraps[0];
+    const account=t('“A porter threw these on the coals last night,” the keeper says. “I pulled them out as soon as he left.”',
+      '«Учора ввечері носій кинув їх на вугілля, — каже доглядач. — Щойно він пішов, я витяг їх із жаровні».');
+    if(!has('shelf')&&browse!==true){
+      return page(title,account+'\n\n'+t('I’ve copied the whole bundle into my journal. I only need one receipt. The tag under the strap of the returned case will tell me which.',
+        'Я перемалював усі розписки в журнал. Мені потрібна лише одна. Яка саме — підкаже бирка під ремінцем поверненого футляра.'),
+        [[t('View copies','Переглянути копії'),()=>restoreOrder(true)]],'',LM.romanExhibits.art('slip'));
     }
-    order.forEach((_,i)=>{
-      const button=el('button');
-      button.append(LM.romanExhibits.art('seal'),el('strong'));
-      button.onclick=()=>{
-        if(first===null)first=i;
-        else{
-          [order[first],order[i]]=[order[i],order[first]];
-          first=null;
-          d.sealPieces=order;save();
-        }
-        paint();
-        if(order.every((piece,index)=>piece===index)){
-          delete d.sealPieces;
-          file('scope');
-          row.classList.add('joined');
-          for(const piece of row.children)piece.disabled=true;
-          status.replaceChildren(el('button',{class:'primary',on:()=>read('scope')},t('Read the restored order','Прочитати наказ')));
-        }
-      };
-      row.append(button);
+    const el=LM.ui.el,root=el('div',{class:'evidenceBoard orderBoard'});
+    const cuts=['◡','⊔','∨'],names=[t('round','круглий'),t('square','квадратний'),t('V-cut','клин')];
+    const draft=d.temple??=[-1,-1,-1];
+    const columns=g.fragments;
+    const tag=el('p',{class:'orderTag'});
+    if(has('shelf')){
+      tag.append(markedText(t('Case tag','Бирка футляра')+'   № '+g.serial+' · '+symbol(g.shell)+' · '+cuts[g.left]+' '+cuts[g.right]));
+      tag.ariaLabel=t('Case tag','Бирка футляра')+' '+g.serial+', '+markNames[g.shell]+', '+names[g.left]+', '+names[g.right];
+    }else{
+      tag.textContent=t('All eight receipts are saved. No selection needed yet.','Усі вісім розписок уже в журналі. Зараз нічого обирати не треба.');
+    }
+    const grid=el('div',{class:'orderGrid'}),status=el('div',{role:'status',class:'evidenceStatus'});
+    const verify=el('button',{class:'primary'},t('Compare with case','Звірити з футляром'));
+    const titles=[t('Seal','Печатка'),t('Brand','Клеймо'),t('Cuts','Вирізи')];
+    function paint(){
+      Array.from(grid.children).forEach((col,c)=>Array.from(col.querySelectorAll('button')).forEach((b,i)=>{
+        b.setAttribute('aria-pressed',String(draft[c]===i));
+      }));
+      verify.disabled=draft.includes(-1);
+      status.textContent='';
+    }
+    columns.forEach((items,c)=>{
+      const col=el('div');
+      col.append(el('b',null,titles[c]));
+      items.forEach(({left,right,value},i)=>{
+        const token=c===0?'№ '+value:c===1?symbol(value):value.map(v=>cuts[v]).join(' ');
+        const label=c===0?token:c===1?markNames[value]:value.map(v=>names[v]).join(', ');
+        const b=el('button',{'aria-label':[left,label,right].filter(Boolean).join(' · '),on:()=>{
+          draft[c]=i;save();paint();
+        }});
+        if(!has('shelf'))b.disabled=true;
+        b.append(el('small',null,left),el('strong',null,token),el('small',null,right));
+        col.append(b);
+      });
+      grid.append(col);
     });
-    paint();
-    dialog(t('The torn order','Розірваний наказ')+' · № '+g.serial,clue,[]);
+    verify.onclick=()=>{
+      if(draft.includes(-1))return;
+      const [a,b,c]=columns.map((col,i)=>col[draft[i]]);
+      if(a.right!==b.left||b.right!==c.left){
+        status.textContent=t('Those scraps do not form a continuous line of letters.','Літери на стиках цих клаптиків не збігаються.');
+        return;
+      }
+      if(a.value!==g.serial||b.value!==g.shell||c.value[0]!==g.left||c.value[1]!==g.right){
+        status.textContent=t('The joins and the case tag must agree on one order.','Стики й бирка мають вказувати на той самий наказ.');
+        return;
+      }
+      delete d.temple;delete d.sealPieces;read('scope');
+    };
+    const actions=el('div',{class:'timelineActions'});actions.append(verify);
+    const lead=el('div',{class:'evidenceLead'});
+    const instructions=t('A porter tossed these receipts into the brazier. The keeper saved them. I marked matching tears with letters. Pick one piece per column to rebuild the receipt for the case.',
+      'Носій кинув розписки в жаровню. Доглядач їх урятував. Я позначив однаковими літерами краї, що сходяться. Обери по клаптику з кожного стовпця, щоб відновити розписку за футляр.');
+    lead.append(LM.romanExhibits.art('slip'),el('span',null,has('shelf')?instructions:account));
+    root.append(lead,tag,grid);
+    if(has('shelf'))root.append(status,actions);
+    paint();save();dialog(title,root,[]);
   }
   function chronology(){
     if(has('late'))return read('late');
@@ -140,19 +172,15 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     const undo=el('button',{on:()=>{order.pop();update();}},t('Undo','Назад'));
     const verify=el('button',{class:'primary',on:()=>{
       const [oil,courier,seal,closing,book]=entries.map((_,i)=>order.indexOf(i));
-      const failed=[seal-oil===2,book-courier===3,seal<closing].indexOf(false);
-      if(failed<0){delete d.daybook;read('late');return;}
-      notes.children[failed].classList.add('conflict');
-      status.textContent=t('One witness disagrees. Check the highlighted note.','Є розбіжність. Перевір виділену примітку.');
+      if(seal-oil===2&&book-courier===3&&seal<closing){delete d.daybook;read('late');return;}
+      status.textContent=t('The statements do not fit this sequence. Count the entries between each pair.','Свідчення суперечать послідовності. Порахуй записи між кожною парою.');
     }},t('Check sequence','Звірити порядок'));
     const actions=el('div',{class:'timelineActions'});
     actions.append(undo,verify);
     board.append(el('p',null,t(
       'The daybook cites order № '+g.serial+'. Rain blurred five numbers. Use the attached statements to tap the entries in the order they were written.',
       'У журналі посилаються на наказ № '+g.serial+'. Дощ розмив п’ять номерів. За прикріпленими свідченнями натисни записи в порядку внесення.')),notes,row,status,actions);
-    const layout=[3,0,4,2,1];
-    const shift=g.serial%5;
-    layout.push(...layout.splice(0,shift));
+    const layout=g.dayLayout;
     for(const id of layout){
       const [art,name]=entries[id];
       const card=el('button',{on:()=>{
@@ -164,7 +192,6 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
       row.append(card);
     }
     function update(){
-      for(const note of notes.children)note.classList.remove('conflict');
       layout.forEach((id,i)=>{
         const card=row.children[i],at=order.indexOf(id);
         card.firstChild.textContent=at<0?'—':'№ '+(g.closing-2+at);
@@ -226,26 +253,48 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
       'I have the outgoing weights. The original weight should be on the case at the Archive.',
       'Маю вагу відправлень. Початкова вага має бути на футлярі в архіві.'));
     const target=g.empty+g.load;
-    const clue=board('balance',t('Case with book','Футляр із книгою')+' · '+target+t(' librae',' фунтів')+'\n'+
-      t('Find the two shipments that account for it. Subtract the crates first.',
-        'Знайди два відправлення з цією сумарною вагою. Спершу відніми вагу ящиків.'),
+    const clue=board('balance',t('Packed case','З книгою')+' · '+target+t(' librae',' фунтів')+'   ·   '+t('Empty','Без книги')+' '+g.empty+'\n'+
+      t('Enter each net weight below its slip. Tap the empty case slip first, then the book shipment.',
+        'Впиши вагу без ящика під кожною накладною. Обери спершу накладну порожнього футляра, потім — книги.'),
       slipCards(i=>{
         const selected=d.slips||[];
         d.slips=selected.includes(i)?selected.filter(v=>v!==i):selected.slice(-1).concat(i);
         save();update();
       }));
     const status=clue.lastChild;
+    const weights=d.netWeights??=['','','',''];
+    const inputs=LM.ui.el('div',{class:'evidenceRow netWeights'});
+    const slips=clue.querySelectorAll('button');
+    ids.forEach((id,col)=>{
+      const input=LM.ui.el('input',{type:'text',inputmode:'numeric',maxlength:2,autocomplete:'off',
+        placeholder:t('Net','Нетто'),'aria-label':t('Net weight, slip ','Вага без ящика, накладна ')+(col+1)});
+      input.value=weights[col];
+      input.oninput=()=>{
+        input.value=input.value.replace(/[^0-9]/g,'');
+        weights[col]=input.value;save();update();
+      };
+      inputs.append(input);
+    });
+    status.before(inputs);
     function update(){
       const selected=d.slips||[];
-      clue.querySelectorAll('button').forEach((b,col)=>b.setAttribute('aria-pressed',String(selected.includes(ids[col]))));
+      slips.forEach((b,col)=>{
+        const at=selected.indexOf(ids[col]);
+        b.setAttribute('aria-pressed',String(at>=0));
+        b.dataset.sequence=String(at+1);
+      });
       status.textContent=selected.length+t(' of 2 slips selected',' з 2 накладних обрано');
     }
     function weigh(){
       const selected=d.slips||[];
-      if(selected.length!==2){status.textContent=t('Choose two slips.','Обери дві накладні.');return;}
-      const total=selected.reduce((sum,i)=>sum+net[i],0);
-      if(total===target){read('split');return;}
-      status.textContent=t('Too heavy by ','Зайва вага · ')+(total-target)+t(' librae.',' фунтів.');
+      if(selected.length!==2||weights.includes('')){
+        status.textContent=t('Enter all four weights and select two slips.','Вкажи всі чотири ваги й обери дві накладні.');return;
+      }
+      if(ids.every((id,i)=>Number(weights[i])===net[id])&&net[selected[0]]===g.empty&&net[selected[1]]===g.load){
+        delete d.netWeights;delete d.slips;read('split');return;
+      }
+      status.textContent=t('The figures or the order disagree with the dispatch. Check the crate deductions and the empty case.',
+        'Вага або порядок не збігаються з відомістю. Перевір вагу ящиків і порожнього футляра.');
     }
     update();
     const actions=LM.ui.el('div',{class:'timelineActions'});
@@ -286,16 +335,45 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
       if(!state.inside||state.id!=='warehouse')return;
       if(!p.replies.length&&!state.points)return rest(dispatch);
       if(!p.replies.length)state.points--;
+      delete d.dispatch;
       p.replies.push({branch,day:state.day,open:false});save();hud();
       page(t('A sealed reply','Запечатана відповідь'),t('Felix takes the slip. A recipient opens the door and stamps it. Felix returns with the folded slip.','Фелікс забирає записку. Одержувач відчиняє двері та ставить печатку. Фелікс повертається зі складеною запискою.'),[[t('Open receipt','Розгорнути розписку'),()=>reply(p.replies.length-1),true]],'',LM.romanExhibits.courier());
     };
-    const clue=board('letter',t('Felix will bring back the current holder’s stamp. Which mark will lead him to the steward?','Фелікс принесе відбиток печатки теперішнього одержувача. Який знак приведе його до управителя?'),
-      [-1,...g.accounts].map(m=>({
-        art:m===-1?'seal':'letter',code:m===-1?'':symbol(m),label:m===-1?branchName(m):'',name:m===-1?branchName(m):markNames[m],
-        pick:()=>page(branchName(m),m===-1?t('The case went to Julia. A reply should reach the archive.','Футляр отримала Юлія. Відповідь має дійти до архіву.'):t('The current holder of this account’s goods should sign the reply.','Розписатися має той, у кого зараз товар за цим рахунком.'),
-          [[t('Send','Надіслати')+(p.replies.length?t(' · Free',' · Безкоштовно'):' (−1)'),()=>send(m),true,'confirm']])
+    const el=LM.ui.el,form=d.dispatch??={serial:'',weight:'',mark:null};
+    const clue=board('letter',t('“I need the order number, the weight of the book alone and the mark that went through the east gate. Then I can get the steward’s stamp.”',
+      '«Мені потрібні номер наказу, вага самої книги й знак вантажу, що пройшов східною брамою. Тоді дістану печатку управителя».'),
+      g.accounts.map(m=>({art:'letter',code:symbol(m),label:'',name:markNames[m],
+        pick:()=>{form.mark=m;save();paint();}
       })));
-    dialog(t('Send a blank reply','Надіслати порожню відповідь'),clue,history);
+    const status=clue.lastChild,fields=el('div',{class:'evidenceRow netWeights'});
+    for(const [key,title] of [['serial',t('Order №','Наказ №')],['weight',t('Book · librae','Книга · фунти')]]){
+      const label=el('label',null,title);
+      const input=el('input',{type:'text',inputmode:'numeric',maxlength:3,autocomplete:'off'});
+      input.value=form[key];
+      input.oninput=()=>{
+        input.value=input.value.replace(/[^0-9]/g,'');
+        form[key]=input.value;save();paint();
+      };
+      label.append(input);fields.append(label);
+    }
+    status.before(fields);
+    function paint(){
+      clue.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(form.mark===g.accounts[i])));
+      status.textContent=t('See Case, Dispatch slips and Villa in the journal.','У журналі звір «Футляр», «Накладні» та «Віллу».');
+    }
+    paint();
+    function check(){
+      if(Number(form.serial)!==g.serial||Number(form.weight)!==g.load||form.mark!==g.insert){
+        status.textContent=t('These details do not identify the same parcel. Felix hasn’t left.','Дані не вказують на один пакунок. Фелікс ще не вирушив.');
+        return;
+      }
+      page(t('Courier','Кур’єр'),t('Send Felix for the steward’s receipt?','Послати Фелікса по розписку управителя?'),
+        [[t('Send','Надіслати')+(p.replies.length?t(' · Free',' · Безкоштовно'):' (−1)'),()=>send(form.mark),true,'confirm']]);
+    }
+    const actions=el('div',{class:'timelineActions'});
+    actions.append(el('button',{class:'primary',on:check},t('Check dispatch','Звірити дані')));
+    clue.append(actions);
+    dialog(t('Dispatch desk','Відправлення'),clue,history);
   }
   function packet(){
     if(!address())return page(t('Steward','Управитель'),t('“Show me the merchant’s slips and the villa account. For the handover, I’ll accept the porter’s signed note or a receipt with my stamp.”','«Покажи накладні купця й рахунок вілли. Для підтвердження передачі підійде записка з підписом носія або розписка з моєю печаткою».'));
@@ -337,10 +415,8 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     [aelius,questions],
     [aelius,t('See those four dots under Day? Each morning you get 4 investigation points. Travelling costs 1, inspecting a place costs 1, and talking to someone for the first time costs 1.',
       'Бачиш чотири крапки біля дня? Щоранку маєш 4 очки розслідування. На дорогу йде 1 очко, на огляд місця — 1, на першу розмову з людиною — ще 1.')],
-    [marcus,t('One point to reach the Archive, one to speak with Julia and one to search the shelves. That leaves me one.',
-      'Очко на дорогу до архіву, одне на розмову з Юлією й одне на огляд полиць. Лишається ще одне.')],
-    [aelius,t('Exactly. One search covers every object. You can look again or repeat a conversation for free, even at zero. Choose Day to rest. Tomorrow you start with 4 again. Unused points don’t carry over.',
-      'Саме так. Один огляд охоплює всі предмети. Переглядай їх і повторюй розмови безкоштовно навіть за нуля очок. Натисни «День», щоб відпочити. Вранці знову матимеш 4 очки. Залишок не переноситься.')],
+    [aelius,t('One search covers every object. You can look again or repeat a conversation for free, even at zero. Choose Day to rest. Tomorrow you start with 4 again. Unused points don’t carry over.',
+      'Один огляд охоплює всі предмети. Переглядай їх і повторюй розмови безкоштовно навіть за нуля очок. Натисни «День», щоб відпочити. Вранці знову матимеш 4 очки. Залишок не переноситься.')],
     [marcus,t('And my fee? Last time you paid me in olives.','А як щодо винагороди? Минулого разу ти розрахувався оливками.')],
     [aelius,t('Fine olives, too. I’ll hear your report from the fourth day, Marcus. Close the case on the fourth or fifth day and I’ll pay you a '+coins.gold+'.',
       'І то добірними! Марку, я прийму твій звіт із четвертого дня. Розкриєш справу на четвертий чи п’ятий день — отримаєш '+coins.gold+'.')],
@@ -377,14 +453,14 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     julia:[t('Who signed for the case?','Хто розписався за футляр?'),t('Julia secured the tag with her own seal.','Юлія опечатала бирку власною печаткою.'),t('Speak to Julia at the Archive.','Поговори з Юлією в архіві.')],
     gardener:[t('Who loaded the carts?','Хто вантажив вози?'),t('Water ruined the accounts. Who tends the roses?','Вода змила записи. Хто доглядає троянди?'),t('Speak to the gardener at the Garden Villa.','Поговори із садівником на віллі.')],
     shelf:[t('Who signed for the return?','Хто розписався за повернення?'),t('Julia checked a case. What was under its strap?','Юлія перевірила футляр. Що під ременем?'),t('B3 · Archive. Examine the empty case.','B3 · Архів. Оглянь порожній футляр.')],
-    scope:[t('What did the seal cover?','Що засвідчувала печатка?'),t('Look for red wax beside the Temple lamp.','Шукай червоний віск біля храмової лампи.'),joins.join(' → ')],
-    late:[t('Where does the Treasury keep the closing sheets?','Де у скарбниці зберігають аркуші закриття?'),t('The courier can only be first or second. Try fitting the oil and seal around him.','Кур’єр може бути лише першим або другим. Де тоді олія й печатка?'),t('Treasury · Oil → Courier → Seal → Closing → Register','Скарбниця · Олія → Кур’єр → Печатка → Закриття → Книга')],
-    split:[t('Which two loads account for the original weight?','Які два вантажі разом дають початкову вагу?'),t('Subtract the crate from each weight before adding the loads.','Відніми вагу кожного ящика, тоді додай вантажі.'),t('The two net weights are ','Вага без ящиків — ')+g.empty+t(' and ',' і ')+g.load],
-    garden:[t('Which cargo could pass through the east gate?','Який вантаж міг пройти через східну браму?'),t('Place the oil first. The baskets cannot go east.','Спершу розмісти олію. Кошики не їхали на схід.'),t('Kitchen · oil / Market · baskets / East · packing','Кухня · олія / Ринок · кошики / Схід · пакування')+'\n'+[g.other,g.shell,g.insert].map(symbol).join('   /   ')],
+    scope:[t('What did the seal cover?','Що засвідчувала печатка?'),t('What did the keeper pull from the Temple brazier?','Що доглядач витяг із храмової жаровні?'),t('Several orders share each number. Follow the edge letters and check the cuts from left to right.','Кожен номер повторюється. Простеж літери на стиках і звір вирізи зліва направо.')],
+    late:[t('Where does the Treasury keep the closing sheets?','Де у скарбниці зберігають аркуші закриття?'),t('The courier can only be first or second. Try fitting the oil and seal around him.','Кур’єр може бути лише першим або другим. Де тоді олія й печатка?'),t('Test each possible courier position. Leave a space after the seal for closing.','Перевір обидві позиції кур’єра. Після печатки залиш місце для закриття.')],
+    split:[t('Which two loads account for the original weight?','Які два вантажі разом дають початкову вагу?'),t('Subtract the crate from each weight before adding the loads.','Відніми вагу кожного ящика, тоді додай вантажі.'),t('Deduct the empty case from the packed weight to find the book alone.','Від ваги з книгою відніми вагу футляра. Це вага самої книги.')],
+    garden:[t('Which cargo could pass through the east gate?','Який вантаж міг пройти через східну браму?'),t('Place the oil first. The baskets cannot go east.','Спершу розмісти олію. Кошики не їхали на схід.'),t('Place the market mark first. Which cargo still needs a mark once you place the packing?','Почни зі знака ринку. Якому вантажу бракує знака після пакування?')],
     address:[t('Who saw the handover?','Хто бачив передачу?'),t('The porter’s note is with the dispatch slips. A stamped reply also proves custody.','Записка носія лежить із накладними. Розписка з печаткою теж підтвердить, у кого пакунок.'),t('Journal → Dispatch slips → Porter’s note.','Журнал → Накладні → Записка носія.')],
-    wrap:[t('Which marks belong outside?','Які знаки мають бути скраю?'),t('The parcel mark sits between the two tag cuts.','Знак пакунка має бути між вирізами бирки.'),t('From the reset position, press I + II once, II + III twice, III + I ','Після скидання натисни I + II раз, II + III двічі, III + I ')+(g.serial%2?t('twice.','двічі.'):t('once.','раз.'))],
+    wrap:[t('Which marks belong outside?','Які знаки мають бути скраю?'),t('The parcel mark sits between the two tag cuts.','Знак пакунка має бути між вирізами бирки.'),t('Count the steps each wheel needs. Three steps cancel, and each wheel moves with two levers.','Полічи кроки кожного коліщата. Три кроки дають повний оберт. Кожне коліщатко рухають два важелі.')],
     book:[t('What was stored inside?','Що було всередині?'),t('The steward opened a chest.','Управитель відкрив скриню.'),t('D3 · inspect the chest.','D3 · оглянь скриню.')],
-    fees:[t('Did the clerk keep everything?','Чи все залишив собі писар?'),t('Add the change to the recorded fee.','Додай решту до плати в книзі.'),t('Take the largest deposit and the two smallest.','Візьми найбільший внесок і два найменші.')],
+    fees:[t('Did the clerk keep everything?','Чи все залишив собі писар?'),t('Add the change to the recorded fee.','Додай решту до плати в книзі.'),t('Follow the edge letters. Subtract the last receipt from the gross sum and test the possible pairs.','Простеж літери на стиках. Відніми останній внесок від загальної суми та перевір можливі пари.')],
     objection:[t('Who wanted an audit?','Хто вимагав перевірки?'),t('Where are disputed awards filed? Look at the margin of the register.','Де зберігають оскаржені рішення? Поглянь на поля книги.'),t('B2 · Treasury. Inspect the public accounts behind the bronze grille.','B2 · Скарбниця. Оглянь державні рахунки за бронзовою решіткою.')],
     report:[questions,t('Reread the signed order and the matching slips.','Перечитай підписаний наказ і накладні.'),t('Return to Aelius in A1 and give your account.','Повернись до Елія в A1 і доповідай.')]
   };
@@ -441,7 +517,7 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
   function openEntry(run,selector){
     if(turning)return;
     const sheet=$('caseSheet');
-    journalPosition={scroll:sheet.scrollTop,selector};
+    journalPosition={scroll:$('detail').scrollTop,selector};
     function reveal(){
       sheet.setAttribute('data-journal-child','');
       $('close').title=$('close').ariaLabel=t('Back to journal','До журналу');
@@ -481,7 +557,7 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
     function restore(){
       resetJournal();
       journal();
-      sheet.scrollTop=scroll;
+      $('detail').scrollTop=scroll;
       (sheet.querySelector(selector)||$('close')).focus({preventScroll:true});
     }
     flipPage(true,restore);
@@ -497,7 +573,7 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
         const [title,source]=records[slips?'slips':id];
         cell.textContent=title;
         cell.title=title+' · '+places.find(v=>v.id===source).name;
-        cell.onclick=()=>openEntry(slips?dispatchSlips:()=>read(id),'.caseGrid button:nth-child('+(i+1)+')');
+        cell.onclick=()=>openEntry(id==='scraps'?restoreOrder:slips?dispatchSlips:()=>read(id),'.caseGrid button:nth-child('+(i+1)+')');
       }else cell.setAttribute('aria-hidden','true');
       grid.append(cell);
     }
@@ -528,7 +604,7 @@ LM.romanInvestigation=function({state,t,save,hud,dialog,places,rest}){
       [t('His seal covered empty cases. The line about the book came after closing.','Печатка стосувалася порожніх футлярів. Книгу вписали після закриття.'),
        t('Someone copied Valerius’s seal to pass off a new order as his.','Хтось підробив печатку Валерія й видав новий наказ за його власний.'),
        t('The late entry was valid. The seal covered the book as well as the case.','Пізній запис законний. Печатка стосувалася і книги, і футляра.')],
-      ['',t('The Temple copy has the same nick in the seal as my stub. How does a forgery explain both?', 'На храмовій копії та сама зазубрина, що й на моєму корінці. Як підробка пояснює обидві?'),t('That explains when the clerk wrote it. What did Valerius actually permit?', 'Це пояснює час запису. А що саме дозволив Валерій?')]],
+      ['',t('The carrier’s receipt has the same nick in the seal as my stub. How does a forgery explain both?', 'На розписці носія та сама зазубрина, що й на моєму корінці. Як підробка пояснює обидві?'),t('That explains when the clerk wrote it. What did Valerius actually permit?', 'Це пояснює час запису. А що саме дозволив Валерій?')]],
     [t('Julia’s signature is plain enough. I’ll put down that the book was safely back on its shelf by nightfall.','Підпис Юлії добре видно. Запишу, що до вечора книга вже була на полиці.'),
       [t('Julia signed for the case. The weights put the book in the parcel bound for the villa.','Юлія розписалася за футляр. За вагою книга була в пакунку для вілли.'),
        t('The book arrived intact. Someone took it from the shelf before Julia came back at dawn.','Книгу повернули цілою. Хтось забрав її з полиці до приходу Юлії на світанку.'),

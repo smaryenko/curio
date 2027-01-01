@@ -45,9 +45,9 @@ LM.romeObjects = {
     ['urn',66,22,'Stone urn','Кам’яна урна','A few purple petals have collected in the water at the bottom.','На дні у воді плаває кілька фіолетових пелюсток.']
   ],
   'visit-C1':[
-    ['wax',21,61,'Wax by the lamp','Віск біля лампи','Four scraps lie beneath the offering lamp. A flake of red wax holds one to the stone.','Під лампою лежать чотири клаптики. Крихта червоного воску приклеїла один до каменю.'],
+    ['wax',71,49,'Charred receipts','Обгорілі розписки','The keeper rescued a bundle of carriers’ receipts from the brazier. A length of burnt red cord still holds the scraps together.','Доглядач витяг із жаровні в’язку розписок носіїв. Клаптики досі тримаються на обгорілій червоній мотузці.'],
     ['shield',57,31,'Shield','Щит','The lower edge shines where generations of visitors have touched it.','Нижній край блищить від дотиків багатьох поколінь відвідувачів.'],
-    ['brazier',71,49,'Brazier','Жаровня','A drop of softened wax has taken the pattern of the cloth beneath it.','Крапля розм’якшеного воску зберегла візерунок тканини під нею.'],
+    ['brazier',21,61,'Offering lamp','Жертовна лампа','The same sweet resin clings to the lamp and the keeper’s sleeves.','На лампі й рукавах доглядача той самий солодкий запах смоли.'],
     ['stars',35,20,'Painted stars','Мальовані зорі','One gold star is a little crooked. An older outline shows through the blue paint.','Одна золота зірка трохи крива. Крізь синю фарбу проступає її старий контур.']
   ],
   'visit-D1':[

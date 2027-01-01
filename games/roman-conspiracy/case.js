@@ -18,17 +18,31 @@ LM.romanRun = (function(){
     const [shell,insert,other]=mix([0,1,2]);
     const [left,right,extra]=mix([0,1,2]);
     // Keep the old three-item shuffle so existing saves retain their slip order.
-    const sealPieces=mix([0,1,2]);
-    sealPieces.splice(serial%3,0,3);
-    // At most one fixed piece guarantees at least two swaps.
-    if(sealPieces.filter((piece,i)=>piece===i).length>1){
-      const fixed=sealPieces.findIndex((piece,i)=>piece===i);
-      const last=sealPieces.indexOf(3);
-      [sealPieces[fixed],sealPieces[last]]=[3,fixed];
+    mix([0,1,2]);
+    // Independent stream keeps all existing version-one draws stable.
+    const extraRandom=LM.runRandomV1(seed^0x524f4d45);
+    function shuffle(items){
+      for(let i=items.length-1;i>0;i--){
+        const j=Math.floor(extraRandom()*(i+1));
+        [items[i],items[j]]=[items[j],items[i]];
+      }
+      return items;
     }
+    // All eight combinations occur once. No single detail or pair identifies the order.
+    const first=shuffle([...'ABCDEFGH']),last=shuffle([...'KLMNPQRS']);
+    const alternate=serial+(extraRandom()<.5?-1:1);
+    const fragments=[
+      shuffle(first.map((right,i)=>({right,value:i&1?alternate:serial}))),
+      shuffle(first.map((left,i)=>({left,right:last[i],value:i&2?other:shell}))),
+      shuffle(last.map((edge,i)=>({left:edge,value:i&4?[right,left]:[left,right]})))
+    ];
+    // Require at least three lever moves, with no fixed opening sequence.
+    const turns=shuffle([1,2,Math.floor(extraRandom()*3)]);
+    const dayLayout=shuffle([0,1,2,3,4]);
+    if(dayLayout.every((v,i)=>i===v))dayLayout.reverse();
     return {
       serial,closing,empty,load,lot,fee,shell,insert,other,left,right,
-      sealPieces,
+      fragments,turns,dayLayout,
       slips:mix([[empty,shell],[load,insert],[load+1,other]]),
       accounts:mix([shell,other,insert]),
       packets:mix([[left,right],[left,extra],[extra,right]]),

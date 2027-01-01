@@ -49,10 +49,9 @@ LM.romanDeductions=function({t,g,d,save,dialog,read,marks,markNames,markedText,b
     });
     tools.append(row);
     show(t('Restore ledger','Відновити записи'),()=>{
-      const [oil,,basket,market,,east]=values;
+      const expected=[0,g.other,1,g.shell,2,g.insert];
       if(values.includes(-1))status.textContent=t('Fill both columns first.','Спершу заповни обидва стовпці.');
-      else if(oil!==0||basket!==1)status.textContent=t('That route contradicts the gardener.','Цей маршрут суперечить словам садівника.');
-      else if(market!==g.shell||east!==g.insert)status.textContent=t('The receipts disagree with these marks.','Знаки не збігаються з квитанціями.');
+      else if(!expected.every((v,i)=>v===values[i]))status.textContent=t('These deliveries cannot account for both receipts and the gardener’s testimony.','Ці доставки не узгоджуються з обома квитанціями та свідченнями садівника.');
       else{delete d.routes;read('garden');}
     },()=>{delete d.routes;save();villa();});
   }
@@ -61,7 +60,7 @@ LM.romanDeductions=function({t,g,d,save,dialog,read,marks,markNames,markedText,b
     const target=[g.left,g.insert,g.right];
     // Each press advances two wheels modulo three. The three pair moves
     // are independent modulo three, so each setting has one solution mod 3.
-    const turns=[1,2,1+g.serial%2];
+    const turns=g.turns;
     const wheels=d.wheels??target.map((v,i)=>(v+6-turns[i]-turns[(i+2)%3])%3);
     const {tools,status,show}=workbench(t('The steward’s clasp','Застібка управителя'),'parcel',
       t('The parcel is fastened with three linked wheels. The two cuts on the Archive tag flank the villa’s cargo mark.',
@@ -91,23 +90,30 @@ LM.romanDeductions=function({t,g,d,save,dialog,read,marks,markNames,markedText,b
     },()=>{delete d.wheels;save();lock();});
   }
   function payments(){
-    // The two smallest offsets sum to -5. Without the large payment
-    // even the largest available triple is short. With it only -3 and -2 fit.
-    const base=Math.floor(g.fee/3),amounts=[base-3,base-2,base,base+1,base+7+g.fee%3];
+    // Two alternative starts and two middle pieces share the same closing receipt.
+    // Switching either changes the total by ±1 or ±2, never cancelling.
+    const gross=g.fee+2;
+    const start=3+g.serial%4,middle=5+g.lot%3;
+    const amounts=[start,middle,gross-start-middle,start+(g.serial%2?1:-1),middle+(g.lot%2?2:-2)];
+    const seams=['A · B','B · C','C · D','A · B','B · C'];
     const order=[0,1,2,3,4];
     let seed=g.lot*73+g.serial;
     for(let i=4;i>0;i--){const j=seed%(i+1);seed=Math.floor(seed/(i+1));[order[i],order[j]]=[order[j],order[i]];}
     const {tools,status,show}=workbench(t('The missing fee','Прихована плата'),'coins',t('Register · first half received','Книга · першу половину отримано')+'\n'+bid,[
-      t('Three receipts record the first half of the fee. The steward tore a letter into slips and wrote on their backs. Find the three that belong together.',
-        'Три квитанції — перша половина плати. Управитель розірвав лист і записав внески зі звороту. Знайди три частини одного листа.'),
+      t('Three receipts record the first half of the fee. The steward tore a letter into slips and wrote on their backs. Tap three in letter order, joining matching edges from A to D.',
+        'Три квитанції — перша половина плати. Управитель розірвав лист і записав внески зі звороту. Обери три частини в порядку листа, з’єднуючи однакові літери від A до D.'),
       t('The clerk gave back two denarii in change. The register shows what he kept.',
         'Писар повернув два денарії решти. У книзі зазначено, скільки він залишив собі.')
     ]);
     const selected=d.deposits??[],row=el('div',{class:'timeline'});
     const total=()=>selected.reduce((sum,id)=>sum+amounts[id],0);
     function paint(){
-      order.forEach((id,i)=>row.children[i].setAttribute('aria-pressed',String(selected.includes(id))));
-      status.textContent=t('Deposits','Внески')+' · '+selected.length+'/3     ·     '+t('Total','Сума')+' '+total();
+      order.forEach((id,i)=>{
+        const button=row.children[i],at=selected.indexOf(id);
+        button.setAttribute('aria-pressed',String(at>=0));
+        button.dataset.sequence=String(at+1);
+      });
+      status.textContent=t('Deposits','Внески')+' · '+selected.length+'/3';
     }
     for(const id of order){
       const button=el('button',{on:()=>{
@@ -117,12 +123,13 @@ LM.romanDeductions=function({t,g,d,save,dialog,read,marks,markNames,markedText,b
         else{status.textContent=t('Deselect a deposit first.','Спершу зніми вибір з одного внеску.');return;}
         d.deposits=selected;save();paint();
       }});
-      button.append(art('coins'),el('strong',null,amounts[id]));row.append(button);
+      button.append(art('coins'),el('strong',null,amounts[id]),el('span',null,seams[id]));row.append(button);
     }
     tools.append(row);paint();
     show(t('Reconcile','Звірити'),()=>{
       if(selected.length!==3)status.textContent=t('There were three deposits.','Внесків було три.');
-      else if(total()-2!==g.fee)status.textContent=total()+' − 2 = '+(total()-2)+t(' kept. Check the fee.',' залишилось. Звір плату.');
+      else if(total()-2!==g.fee||!selected.every((id,i)=>seams[id]===seams[i]))
+        status.textContent=t('The letter must fit both the torn edges and the register after change.','Звір стики листа й суму в книзі після повернення решти.');
       else{delete d.deposits;read('fees');}
     },()=>{delete d.deposits;save();payments();});
   }
