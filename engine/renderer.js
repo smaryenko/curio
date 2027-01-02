@@ -533,9 +533,12 @@ LM.createRenderer = function (canvas, level, images) {
     });
   }
 
-  // Fade the plate's borders into the page background so there is no hard image edge.
+  // The scenery is fixed to the viewport. Only the feathered diorama follows the camera.
   var BG = level.view.backgroundRGB || '9,11,22';
+  var scenery = images.scenery && images.scenery.naturalWidth ? images.scenery : null;
   function featherEdges() {
+    ctx.save();
+    if (scenery) ctx.globalCompositeOperation = 'destination-out';
     var W = level.view.imageSize[0], H = level.view.imageSize[1], f = Math.min(W, H) * 0.16;
     var sides = [[0, 0, f, 0, 0, 0, f, H], [W, 0, W - f, 0, W - f, 0, f, H], [0, 0, 0, f, 0, 0, W, f], [0, H, 0, H - f, 0, H - f, W, f]];
     sides.forEach(function (s) {
@@ -545,10 +548,25 @@ LM.createRenderer = function (canvas, level, images) {
       ctx.fillStyle = g;
       ctx.fillRect(s[4], s[5], s[6], s[7]);
     });
-    // Everything outside the plate.
+    // Mask the whole viewport outside the plate, even on very tall screens.
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.resetTransform();
+    var width = canvas.width, height = canvas.height;
+    ctx.rect(0, 0, width, height);
     ctx.fillStyle = 'rgb(' + BG + ')';
-    ctx.fillRect(-W * 4, -H * 4, W * 4, H * 9); ctx.fillRect(W, -H * 4, W * 4, H * 9);
-    ctx.fillRect(0, -H * 4, W, H * 4); ctx.fillRect(0, H, W, H * 4);
+    ctx.fill('evenodd');
+    if (scenery) {
+      var w = scenery.naturalWidth, h = scenery.naturalHeight;
+      var cover = Math.max(width / w, height / h);
+      // Keep one detailed edge in portrait instead of cropping to empty central sky.
+      var anchor = width < height ? level.view.sceneryAnchor : 0.5;
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = 'rgba(' + BG + ',0.24)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(scenery, (width - w * cover) * anchor, (height - h * cover) / 2, w * cover, h * cover);
+    }
+    ctx.restore();
   }
 
   function drawPlate(img, alpha) {

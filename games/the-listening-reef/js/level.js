@@ -124,6 +124,7 @@
 
   }
   closeups.plan.content=()=>({body:planNote});
+  plates.scenery='assets/scenery.webp';
   plates.team='assets/team.jpg';
   for(const name of ['valve','locker-covered','locker-exposed','polarizing-lens','map-fragment','reef-viewer'])
     plates[name]='assets/equipment/'+name+'.png';
@@ -134,7 +135,7 @@
       'Один імпульс із «Пелагоса». Чотири удари з боку рифу. Команда назвала їх «відповіддю». В останній день експедиції Леона Вейл надіслала імпульс із запізненням. Чотири удари пролунали вчасно. Минуло кілька років, а на екрані приймача досі видно ті самі чотири високі піки. Що ж чула команда?'),
     scenes,objects,plates,actions,clues,closeups,cardBack:'assets/cards/back.jpg',
     periods:[{id:'past',label:t('Past','Минуле')},{id:'present',label:t('Present','Сьогодні')}],
-    startScene:'station',startPeriod:'present',view:{imageSize:[1344,756],crop:[0,0,1344,756],maxZoom:5,
+    startScene:'station',startPeriod:'present',view:{sceneryAnchor:0.98,imageSize:[1344,756],crop:[0,0,1344,756],maxZoom:5,
       tune:{
         past:{contrast:10,saturation:40,temperature:30,tint:5,sepia:25,sharpness:15},
         present:{brightness:5,contrast:5,shadows:-5,highlights:10,saturation:25,temperature:5,sharpness:15}

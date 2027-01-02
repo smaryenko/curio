@@ -261,7 +261,7 @@
         t('The square is empty. Changing the pipe route alone changes the outcome.','Площа порожня. Досить перемкнути подачу, щоб змінити результат.'))
     ]
   };
-  const plates = {};
+  const plates = {scenery:'assets/scenery.webp'};
   for (const period of ['past','present']) {
     for (const key of ['square-'+period,'chamber-'+period+'-before','chamber-'+period+'-after']) plates[key] = image(key);
   }
@@ -274,7 +274,7 @@
     startPeriod:'present', startScene:'square',
     scenes:{square:{name:t('Clock Tower Square','Площа годинникової вежі')}, chamber:{parent:'square',name:t('Control chamber · ↑ Back to square','Машинна зала · ↑ На площу')}},
     initialFacts:{ventilationSupplyRerouted:false,cycles:0,blackoutSeen:false}, transient:{phase:'idle',observed:false,run:0},
-    view:{ backgroundRGB:'22,21,21', imageSize:[1240,832],crop:[30,0,1180,832],maxZoom:3.5,
+    view:{sceneryAnchor:0.04, backgroundRGB:'22,21,21', imageSize:[1240,832],crop:[30,0,1180,832],maxZoom:3.5,
       tune: {
         past: { saturation: 10, temperature: 23, vignette: 10, sharpness: 35 },
         present: { brightness: 5, contrast: 7, shadows: 8, highlights: 18, saturation: 10, sepia: 20, sharpness: 35 }

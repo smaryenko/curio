@@ -31,6 +31,7 @@ LM.levels['lantern-in-the-wind'] = {
   initialFacts: { sideGateSecured: false, lanternTended: false },
 
   plates: {
+    scenery: 'assets/scenery.webp',
     past: 'assets/past.jpg?v=2',
     pastClosed: 'assets/past-gate-closed.jpg?v=2', // baked offline: closed gate blended into the Past plate
     presentOpen: 'assets/present-gate-ajar.jpg?v=2',
@@ -62,6 +63,7 @@ LM.levels['lantern-in-the-wind'] = {
   papers: LM.paperSet('assets/paper/'),   // local paper art
 
   view: {
+    sceneryAnchor: 0.94,
     imageSize: [1264, 848],
     crop: [95, 35, 1070, 770], // x, y, w, h: the diorama base
     maxZoom: 2.5,

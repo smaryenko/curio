@@ -104,6 +104,19 @@
       const sky=ctx.createRadialGradient(.21*w,.29*h,0,.21*w,.29*h,Math.max(w,h));
       sky.addColorStop(0,'#080e18'); sky.addColorStop(1,'#010205');
       ctx.fillStyle=sky; ctx.fillRect(0,0,w,h);
+      // Keep the nebula in the outer corners. Only the distant sky rotates
+      // in portrait, leaving the station, stars and lunar projection untouched.
+      const dust=fx.images.nebula;
+      if(dust?.naturalWidth){
+        ctx.save();
+        ctx.translate(w/2,h/2);
+        if(h>w)ctx.rotate(Math.PI/2);
+        const cover=Math.max(Math.max(w,h)/dust.naturalWidth,Math.min(w,h)/dust.naturalHeight);
+        const dw=dust.naturalWidth*cover,dh=dust.naturalHeight*cover;
+        ctx.globalAlpha=.83;
+        ctx.drawImage(dust,-dw/2,-dh/2,dw,dh);
+        ctx.restore();
+      }
       const step=tile.width*(.7+.3*Math.min(2,window.devicePixelRatio||1));
       const ox=(transform.e*.1+dx*transform.a)%step;
       const oy=(transform.f*.1+dy*transform.a)%step;
