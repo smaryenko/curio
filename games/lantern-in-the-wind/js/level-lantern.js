@@ -31,7 +31,7 @@ LM.levels['lantern-in-the-wind'] = {
   initialFacts: { sideGateSecured: false, lanternTended: false },
 
   plates: {
-    scenery: 'assets/scenery.webp',
+    scenery: 'assets/scenery.webp?v=2',
     past: 'assets/past.jpg?v=2',
     pastClosed: 'assets/past-gate-closed.jpg?v=2', // baked offline: closed gate blended into the Past plate
     presentOpen: 'assets/present-gate-ajar.jpg?v=2',

@@ -261,7 +261,7 @@
         t('The square is empty. Changing the pipe route alone changes the outcome.','Площа порожня. Досить перемкнути подачу, щоб змінити результат.'))
     ]
   };
-  const plates = {scenery:'assets/scenery.webp'};
+  const plates = {scenery:'assets/scenery.webp?v=2'};
   for (const period of ['past','present']) {
     for (const key of ['square-'+period,'chamber-'+period+'-before','chamber-'+period+'-after']) plates[key] = image(key);
   }

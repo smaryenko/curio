@@ -43,7 +43,7 @@
       uk:'Багато років тому Артур Белл почув, як із космосу до нього повернувся власний голос. Екіпаж «ЕХО-4» вимкнув живлення й покинув станцію. Сьогодні вночі пост спостереження вловив із порожньої станції сигнал, що раз у раз повторюється. Що почув Белл і чому станція досі веде передачу?'},
     periods:[{id:'present',label:{en:'ECHO-4',uk:'ЕХО-4'}}], startPeriod:'present',
     initialFacts:{light:false, carrierSaved:false, offset:3, frequency:120, gain:5, filter:0, angle:0, slide:0, order:[], samples:0, read:0, rx:true, amp:true, tape:true, tx:true, aux:false, monitor:false, isolated:false, wheels:[0,0,0,0], done:false}, actions:{}, derive:period=>({period,plate:'station'}),
-    plates:{nebula:'assets/nebula.webp',station:'assets/station-v3.png',albedo:LM.lunarcolor,height:LM.lunarheight},
+    plates:{nebula:'assets/nebula.webp?v=2',station:'assets/station-v3.png',albedo:LM.lunarcolor,height:LM.lunarheight},
     view:{imageSize:[1536,1024],crop:[-70,-80,1676,1184],maxZoom:4,tune:{
       present:{brightness:10, contrast:10, shadows:5, highlights:10, fade:0,
         saturation:20, hue:0, temperature:5, tint:0, sepia:30, sharpness:10}
